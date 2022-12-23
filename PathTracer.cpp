@@ -5,11 +5,20 @@
 #define WIN32_LEAN_AND_MEAN
 #endif
 
+#define NOMINMAX
+
 #include <cstdlib>
 #include <cassert>
 #include <chrono>
 #include <Windows.h>
 #include <wrl.h>
+#include "vector.h"
+
+#include <assimp/Importer.hpp>      // C++ importer interface
+#include <assimp/scene.h>           // Output data structure
+#include <assimp/postprocess.h>     // Post processing flags
+
+using namespace PT;
 
 #include "PathTracer.h"
 
@@ -45,6 +54,9 @@ HWND g_hWnd;
 
 // Previous window rectangle (used to toggle fullscreen state, to go back to windowed).
 RECT g_WindowRect;
+
+static uint32_t* arr = 0;
+static HANDLE hBitmap = 0;
 
 
 // By default, use windowed mode.
@@ -141,6 +153,16 @@ void Update()
         frameCounter = 0;
         elapsedSeconds = 0.0;
     }
+
+    for (size_t x = 0; x < g_ClientWidth; x++)
+    {
+        for (size_t y = 0; y < g_ClientHeight; y++)
+        {
+            arr[x + y * g_ClientWidth] = RGB(x % 256, y % 256, 0);
+        }
+    }
+    DeleteObject(hBitmap);
+    hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, (void*)arr);
 }
 
 void Resize(uint32_t width, uint32_t height)
@@ -150,6 +172,15 @@ void Resize(uint32_t width, uint32_t height)
         // Don't allow 0 size swap chain back buffers.
         g_ClientWidth = std::max(1u, width);
         g_ClientHeight = std::max(1u, height);
+
+        if (arr != 0)
+        {
+            delete[] arr;
+            DeleteObject(hBitmap);
+        }
+        arr = new uint32_t[g_ClientWidth * g_ClientHeight];
+        std::fill(arr, arr + g_ClientWidth * g_ClientHeight, RGB(0, 100, 25));
+        hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, (void*)arr);
     }
 }
 
@@ -205,6 +236,19 @@ void SetFullscreen(bool fullscreen)
     }
 }
 
+static void DebugPrint(LPCTSTR lpszFormat, ...)
+{
+    TCHAR buffer[1024];
+    va_list args;
+    va_start(args, lpszFormat);
+    int nBuf = _vsnprintf_s(buffer, 512, lpszFormat, args);
+    if (nBuf > -1)
+        OutputDebugString(buffer);
+    else
+        OutputDebugString("DebugPrint buffer overflow\n");
+    va_end(args);
+}
+
 LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
 {
     if (g_IsInitialized)
@@ -212,9 +256,33 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
         switch (message)
         {
         case WM_PAINT:
-            // TODO : https://stackoverflow.com/questions/1748470/how-to-draw-image-on-a-window
+        {
             Update();
-            // TODO : call render
+            PAINTSTRUCT ps;
+            // Prepares the window for painting and fills the values of the PAINTSTRUCT. It returns a handle to the device context or 0 if it failed.
+            HDC hdc = GetDC(hwnd); // BeginPaint(hwnd, &ps);
+            FillRect(hdc, &ps.rcPaint, (HBRUSH)(COLOR_WINDOW + 1));
+            if (hdc == 0)
+            {
+                OutputDebugString("Could not find the device context for painting.\n");
+            }
+            else if (hBitmap != 0)
+            {
+                // Creates a memory device context with the device
+                HDC hdcMem = CreateCompatibleDC(hdc);
+                // Selects hBitmap into the memory device context, replacing the old object, which is returned.
+                HGDIOBJ oldBitmap = SelectObject(hdcMem, hBitmap);
+                BITMAP bitmap;
+                GetObject(hBitmap, sizeof(bitmap), &bitmap);
+                BitBlt(hdc, 0, 0, bitmap.bmWidth, bitmap.bmHeight, hdcMem, 0, 0, SRCCOPY);
+
+                SelectObject(hdcMem, oldBitmap);
+                DeleteDC(hdcMem);
+
+            }
+            // EndPaint(hwnd, &ps);
+            ReleaseDC(hwnd, hdc);
+        }
             break;
         case WM_SYSKEYDOWN:
         case WM_KEYDOWN:
@@ -267,6 +335,28 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
     return 0;
 }
 
+static void ImportModel(const std::string& filename)
+{
+    Assimp::Importer importer;
+    // And have it read the given file with some example postprocessing
+    // Usually - if speed is not the most important aspect for you - you'll 
+    // propably to request more postprocessing than we do in this example.
+    const aiScene* scene = importer.ReadFile(filename,
+        aiProcess_CalcTangentSpace |
+        aiProcess_Triangulate |
+        aiProcess_JoinIdenticalVertices |
+        aiProcess_SortByPType);
+
+    // If the import failed, report it
+    if (!scene)
+    {
+        OutputDebugString(importer.GetErrorString());
+        return;
+    }
+    DebugPrint("HasAnimations : %d\n", scene->HasAnimations());
+    DebugPrint("HasCameras : %d\n", scene->HasCameras());
+}
+
 
 int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, _In_ PWSTR pCmdLine, _In_ int nCmdShow)
 {
@@ -293,8 +383,13 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
 
     g_IsInitialized = true;
 
-    ::ShowWindow(g_hWnd, SW_SHOW);
+    ImportModel(R"(C:\Users\timgo\Desktop\Cours Master\S2\Memoire\PathTracer\data\TestAnimCamera.fbx)");
 
+    arr = new uint32_t[g_ClientWidth * g_ClientHeight];
+    std::fill(arr, arr + g_ClientWidth * g_ClientHeight, RGB(0, 100, 25));
+    hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, (void*)arr);
+
+    ::ShowWindow(g_hWnd, SW_SHOW);
     MSG msg = {};
     while (msg.message != WM_QUIT)
     {
@@ -302,6 +397,10 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
         {
             ::TranslateMessage(&msg);
             ::DispatchMessage(&msg);
+        }
+        else
+        {
+            UpdateWindow(g_hWnd);
         }
     }
 
