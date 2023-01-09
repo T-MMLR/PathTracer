@@ -1,5 +1,11 @@
-add_executable (TestVectors test_vectors.cpp "../src/math/vector.h")
+add_executable (TestVectors "test_vectors.cpp")
 target_include_directories(TestVectors PUBLIC "../src/math/")
 target_include_directories(TestVectors PUBLIC "../src/util/")
 target_include_directories(TestVectors PUBLIC "../src/scene/")
 add_test (NAME TestVectors COMMAND TestVectors)
+
+add_executable (TestMatrices "test_matrices.cpp")
+target_include_directories(TestMatrices PUBLIC "../src/math/")
+target_include_directories(TestMatrices PUBLIC "../src/util/")
+target_include_directories(TestMatrices PUBLIC "../src/scene/")
+add_test (NAME TestMatrices COMMAND TestMatrices)

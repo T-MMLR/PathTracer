@@ -6,6 +6,8 @@
 #include <type_traits> // std::enable_if_t, std::is_arithmetic
 #include <iostream> // std::ostream
 
+#include "vector.h"
+
 #include "check.h"
 
 namespace PT
@@ -56,6 +58,16 @@ namespace PT
 			return Matrix2x2<T> {m00, m01, m10, m11};
 		}
 
+		constexpr static Matrix2x2<T> Identity()
+		{
+			return Matrix2x2<T> {1, 0, 0, 1};
+		}
+
+		constexpr static Matrix2x2<T> Zero()
+		{
+			return Matrix2x2<T> {0};
+		}
+
 		constexpr Matrix2x2<T>& operator=(const Matrix2x2<T>& v)
 		{
 			m00 = v.m00;
@@ -65,7 +77,7 @@ namespace PT
 			return *this;
 		}
 
-		constexpr T operator[](std::size_t index_row, std::size_t index_column) const
+		constexpr T GetElement(std::size_t index_row, std::size_t index_column) const
 		{
 			CHECK(index_row == 0 || index_row == 1, "The row index must be either 0 or 1 for a Matrix2x2.");
 			CHECK(index_column == 0 || index_column == 1, "The column index must be either 0 or 1 for a Matrix2x2.");
@@ -87,7 +99,7 @@ namespace PT
 			}
 		}
 
-		constexpr T& operator[](std::size_t index_row, std::size_t index_column)
+		constexpr T& GetElement(std::size_t index_row, std::size_t index_column)
 		{
 			CHECK(index_row == 0 || index_row == 1, "The row index must be either 0 or 1 for a Matrix2x2.");
 			CHECK(index_column == 0 || index_column == 1, "The column index must be either 0 or 1 for a Matrix2x2.");
@@ -108,6 +120,18 @@ namespace PT
 				return m11;
 			}
 		}
+
+#ifdef __cpp_multidimensional_subscript
+		constexpr T operator[](std::size_t index_row, std::size_t index_column) const
+		{
+			return GetElement(index_row, index_column);
+		}
+
+		constexpr T& operator[](std::size_t index_row, std::size_t index_column)
+		{
+			return GetElement(index_row, index_column);
+		}
+#endif
 
 		constexpr bool operator==(const Matrix2x2<T>& m) const
 		{
@@ -128,7 +152,7 @@ namespace PT
 			return Matrix2x2<T> {m00 * s, m10 * s, m01 * s, m11 * s};
 		}
 
-		constexpr Vector2<T>& operator*=(T s)
+		constexpr Matrix2x2<T>& operator*=(T s)
 		{
 			m00 *= s;
 			m01 *= s;
@@ -153,7 +177,11 @@ namespace PT
 			m10 = newM10;
 			m11 = newM11;
 			return *this;
-		};
+		}
+
+		constexpr Vector2<T> operator*(const Vector2<T>& v) const
+		{
+			return Vector2<T> {m00 * v.GetX() + m01 * v.GetY(), m10 * v.GetX() + m11 * v.GetY()};
 		}
 
 		constexpr Matrix2x2<T> operator/(T s) const
@@ -188,7 +216,7 @@ namespace PT
 
 		constexpr Matrix2x2<T> operator-(const Matrix2x2<T>& m) const
 		{
-			return Vector2<T> {m00 - m.m00, m10 - m.m10, m01 - m.m01, m11 - m.m11};
+			return Matrix2x2<T> {m00 - m.m00, m10 - m.m10, m01 - m.m01, m11 - m.m11};
 		}
 
 		constexpr Matrix2x2<T>& operator-=(const Matrix2x2<T>& m)
@@ -239,6 +267,11 @@ namespace PT
 	}
 
 	template<typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
+	constexpr Vector2<T> operator*(const Matrix2x2<T>& m, const Vector2<T>& v) {
+		return m * v;
+	}
+
+	template<typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
 	constexpr Matrix2x2<T> operator/(const Matrix2x2<T>& m, const T s) {
 		return m / s;
 	}
@@ -272,11 +305,7 @@ namespace PT
 		return m;
 	}
 
-	template<typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
-	constexpr Matrix2x2<T>& operator*=(const Matrix2x2<T>& m1, const Matrix2x2<T>& m2) {
-		m1 *= m2
-		return m1;
-	}
+
 
 	template<typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
 	constexpr Matrix2x2<T>& operator/=(Matrix2x2<T>& m, T s) {

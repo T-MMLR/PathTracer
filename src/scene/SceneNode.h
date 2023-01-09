@@ -27,7 +27,6 @@ namespace PT
 		std::shared_ptr<SceneNode> parent;
 		std::vector<std::shared_ptr<SceneNode>> children;
 		std::shared_ptr<Shape> shape;
-		// TODO : shape
 		// TODO : transform
 	};
 } // namespace PT
