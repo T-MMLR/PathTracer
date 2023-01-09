@@ -5,7 +5,6 @@
 
 #include <type_traits> // std::enable_if_t, std::is_arithmetic
 #include <iostream> // std::ostream
-#include <cstddef> // std::size_t
 
 #include "check.h"
 

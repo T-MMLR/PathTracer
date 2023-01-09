@@ -34,5 +34,8 @@ int main()
 	Vector2<float> bPlusC{ -1.0f, 1.6f };
 	CHECK_EQ(b + c, bPlusC);
 	CHECK_EQ(c + b, bPlusC);
+	CHECK_EQ(bPlusC - c, b);
+	CHECK_EQ(bPlusC - b, c);
+	CHECK_EQ(2.0f * b, bPlusC);
 	return EXIT_SUCCESS;
 }

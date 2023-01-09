@@ -5,7 +5,6 @@
 
 #include <type_traits> // std::enable_if_t, std::is_arithmetic
 #include <iostream> // std::ostream
-#include <cstddef> // std::size_t
 
 #include "check.h"
 
@@ -34,6 +33,27 @@ namespace PT
 		constexpr bool IsZero() const
 		{
 			return m00 == 0 && m01 == 0 && m10 == 0 && m11 == 0;
+		}
+
+		constexpr T Determinant() const
+		{
+			return m00 * m11 - m01 * m10;
+		}
+
+		constexpr bool IsSingular() const
+		{
+			return Determinant() == 0;
+		}
+
+		constexpr Matrix2x2<T> Inverse() const
+		{
+			CHECK(!IsSingular(), "Can't invert a singular matrix.");
+			return (1 / Determinant()) / Matrix2x2<T> {m11, -m10, -m01, m11};
+		}
+
+		constexpr Matrix2x2<T> Transpose() const
+		{
+			return Matrix2x2<T> {m00, m01, m10, m11};
 		}
 
 		constexpr Matrix2x2<T>& operator=(const Matrix2x2<T>& v)

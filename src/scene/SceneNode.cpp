@@ -1,0 +1,36 @@
+#include "SceneNode.h"
+
+#include "check.h"
+
+using namespace PT;
+
+bool PT::SceneNode::IsRootNode() const
+{
+	return parent == nullptr;
+}
+
+bool PT::SceneNode::IsLeafNode() const
+{
+	return GetNumChildren() == 0;
+}
+
+bool PT::SceneNode::HasShape() const
+{
+	return shape != nullptr;
+}
+
+std::shared_ptr<Shape> PT::SceneNode::GetShape() const
+{
+	return shape;
+}
+
+size_t PT::SceneNode::GetNumChildren() const
+{
+	return children.size();
+}
+
+std::shared_ptr<SceneNode> PT::SceneNode::GetChild(size_t index) const
+{
+	CHECK(index >= 0 && index < GetNumChildren(), "The child index should be between 0 (inclusive) and GetNumChildren() (exclusive).");
+	return children[index];
+}
