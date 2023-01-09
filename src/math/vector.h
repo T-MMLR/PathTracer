@@ -71,7 +71,7 @@ namespace PT
 			return y;
 		}
 
-		constexpr Vector2<T>& operator=(const Vector2<T> v)
+		constexpr Vector2<T>& operator=(const Vector2<T>& v)
 		{
 			x = v.x;
 			y = v.y;
@@ -127,13 +127,13 @@ namespace PT
 
 		constexpr Vector2<T> operator/(T s) const
 		{
-			CHECK(T != 0, "Can not divide by zero.");
+			CHECK(s != 0, "Can not divide by zero.");
 			return Vector2<T> {x / s, y / s};
 		}
 
 		constexpr Vector2<T>& operator/=(T s)
 		{
-			CHECK(T != 0, "Can not divide by zero.");
+			CHECK(s != 0, "Can not divide by zero.");
 			x /= s;
 			y /= s;
 			return *this;
@@ -163,7 +163,7 @@ namespace PT
 			return *this;
 		}
 		
-		friend std::ostream& operator<< <>(std::ostream& os, const Vector2<T>& v);
+		friend std::ostream& operator<<(std::ostream& os, const Vector2<T>& v);
 			
 	private:
 		T x;
@@ -310,7 +310,7 @@ namespace PT
 			return z;
 		}
 
-		constexpr Vector3<T>& operator=(const Vector3<T> v)
+		constexpr Vector3<T>& operator=(const Vector3<T>& v)
 		{
 			x = v.x;
 			y = v.y;
@@ -376,13 +376,13 @@ namespace PT
 
 		constexpr Vector3<T> operator/(T s) const
 		{
-			CHECK(T != 0, "Can not divide by zero.");
+			CHECK(s != 0, "Can not divide by zero.");
 			return Vector3<T> {x / s, y / s, z / s};
 		}
 
 		constexpr Vector3<T>& operator/=(T s)
 		{
-			CHECK(T != 0, "Can not divide by zero.");
+			CHECK(s != 0, "Can not divide by zero.");
 			x /= s;
 			y /= s;
 			z /= s;

@@ -6,11 +6,11 @@ cmake_minimum_required (VERSION 3.8)
 project ("PathTracer")
 
 # Ajoutez une source à l'exécutable de ce projet.
-add_executable (PathTracer WIN32 "PathTracer.cpp" "PathTracer.h" "src/math/vector.h" "src/util/check.h" "src/math/ray.h")
+add_executable (PathTracer WIN32 "PathTracer.cpp" "PathTracer.h" "src/math/vector.h" "src/util/check.h" "src/math/ray.h" "src/math/matrix.h")
 if(MSVC)
-  add_compile_options(PRIVATE /W4 /WX /fsanitize=address)
+  add_compile_options(/W4 /WX /fsanitize=address)
 else()
-  add_compile_options(PRIVATE -Wall -Wextra -Wpedantic -Werror)
+  add_compile_options(-Wall -Wextra -Wpedantic -Werror)
 endif()
 
 if (CMAKE_VERSION VERSION_GREATER 3.12)
@@ -23,4 +23,5 @@ target_link_libraries(PathTracer PRIVATE assimp::assimp)
 target_include_directories(PathTracer PRIVATE "src/math/")
 target_include_directories(PathTracer PRIVATE "src/util/")
 
-# TODO: Ajoutez des tests et installez des cibles si nécessaire.
+enable_testing()
+add_subdirectory("tests")
