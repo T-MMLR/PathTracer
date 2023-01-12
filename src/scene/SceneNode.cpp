@@ -4,6 +4,8 @@
 
 using namespace PT;
 
+const std::string SceneNode::DEFAULT_NODE_NAME = "Node";
+
 bool PT::SceneNode::IsRootNode() const
 {
 	return parent == nullptr;
@@ -33,4 +35,14 @@ std::shared_ptr<SceneNode> PT::SceneNode::GetChild(size_t index) const
 {
 	CHECK(index >= 0 && index < GetNumChildren(), "The child index should be between 0 (inclusive) and GetNumChildren() (exclusive).");
 	return children[index];
+}
+
+const Vector3<Real>& PT::SceneNode::GetTranslation() const
+{
+	return translation;
+}
+
+Real PT::SceneNode::GetUniformScale() const
+{
+	return uniformScale;
 }

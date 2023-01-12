@@ -6,7 +6,7 @@ cmake_minimum_required (VERSION 3.8)
 project ("PathTracer")
 
 # Ajoutez une source à l'exécutable de ce projet.
-add_executable (PathTracer WIN32 "PathTracer.cpp" "PathTracer.h" "src/math/vector.h" "src/util/check.h" "src/math/ray.h" "src/math/matrix.h" "src/scene/SceneLoader.h" "src/scene/SceneLoader.cpp"  "src/scene/Scene.h" "src/scene/SceneNode.h" "src/scene/SceneNode.cpp" "src/scene/Shape.h")
+add_executable (PathTracer WIN32 "PathTracer.cpp" "PathTracer.h" "src/math/vector.h" "src/util/check.h" "src/math/ray.h" "src/math/matrix2.h" "src/scene/SceneLoader.h" "src/scene/SceneLoader.cpp"  "src/scene/Scene.h" "src/scene/Scene.cpp" "src/scene/SceneNode.h" "src/scene/SceneNode.cpp" "src/scene/Shape.h" "src/math/matrix3.h")
 if(MSVC)
   add_compile_options(/W4 /WX /fsanitize=address)
 else()

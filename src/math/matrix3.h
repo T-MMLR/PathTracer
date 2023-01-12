@@ -7,6 +7,7 @@
 #include <iostream> // std::ostream
 
 #include "vector.h"
+#include "matrix2.h"
 
 #include "check.h"
 
@@ -15,31 +16,36 @@ namespace PT
 	// Only allow arithmetic types for T : integral types (including bool) and floating point types. Needs a dummy type (bool) + value (true) so that it compiles.
 	// If is_arithmetic is false, no type will be generated (no "bool"), leading in a specialization error, making the class unuseable for the type.
 	template <typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
-	class Matrix2x2
+	class Matrix3x3
 	{
 	public:
-		explicit Matrix2x2() : m00{ 0 }, m01{ 0 }, m10{ 0 }, m11{ 0 } {};
-		explicit Matrix2x2(T s) : m00{ s }, m01{ s }, m10{ s }, m11{ s } {};
-		Matrix2x2(T m00, T m10, T m01, T m11) : m00{ m00 }, m01{ m01 }, m10{ m10 }, m11{ m11 } {};
-		Matrix2x2(const Vector2<T>& columnA, const Vector2<T>& columnB) : m00{ columnA.GetX() }, m01{ columnB.GetX() }, m10{ columnA.GetY() }, m11{ columnB.GetY() } {};
+		explicit Matrix3x3() : m00{ 0 }, m01{ 0 }, m02{ 0 }, m10{ 0 }, m11{ 0 }, m12{ 0 }, m20{ 0 }, m21{ 0 }, m22{ 0 } {};
+		explicit Matrix3x3(T s) : m00{ s }, m01{ s }, m02{ s }, m10{ s }, m11{ s }, m12{ s }, m20{ s }, m21{ s }, m22{ s } {};
+		Matrix3x3(T m00, T m10, T m20, T m01, T m11, T m21, T m02, T m12, T m22) : m00{ m00 }, m01{ m01 }, m02{ m02 }, m10{ m10 }, m11{ m11 }, m12{ m12 }, m20{ m20 }, m21{ m21 }, m22{ m22 } {};
+		Matrix3x3(const Vector3<T>& columnA, const Vector3<T>& columnB, const Vector3<T>& columnC) : m00{ columnA.GetX() }, m01{ columnB.GetX() }, m02{ columnC.GetX() }, m10{ columnA.GetY() }, m11{ columnB.GetY() }, m12{ columnC.GetY() }, m20{ columnA.GetZ() }, m21{ columnB.GetZ() }, m22{ columnC.GetZ() } {};
 		// Copy constructor
-		Matrix2x2(const Matrix2x2<T>& v) : m00{ v.m00 }, m01{ v.m01 }, m10{ v.m10 }, m11{ v.m11 } {};
+		Matrix3x3(const Matrix3x3<T>& m) : m00{ m.m00 }, m01{ m.m01 }, m02{ m.m02 }, m10{ m.m10 }, m11{ m.m11 }, m12{ m.m12 }, m20{ m.m20 }, m21{ m.m21 }, m22{ m.m22 } {};
 		// Move constructor, the parameter must be non-const since it steals the memory of the other object.
-		Matrix2x2(Matrix2x2<T>&& v) : m00{ v.m00 }, m01{ v.m01 }, m10{ v.m10 }, m11{ v.m11 } {
+		Matrix3x3(Matrix3x3<T>&& v) : m00{ m.m00 }, m01{ m.m01 }, m02{ m.m02 }, m10{ m.m10 }, m11{ m.m11 }, m12{ m.m12 }, m20{ m.m20 }, m21{ m.m21 }, m22{ m.m22 } {
 			v.m00 = 0;
 			v.m01 = 0;
+			v.m02 = 0;
 			v.m10 = 0;
 			v.m11 = 0;
+			v.m12 = 0;
+			v.m20 = 0;
+			v.m21 = 0;
+			v.m22 = 0;
 		};
 
 		constexpr bool IsZero() const
 		{
-			return m00 == 0 && m01 == 0 && m10 == 0 && m11 == 0;
+			return m00 == 0 && m01 == 0 && m02 == 0 && m10 == 0 && m11 == 0 && m12 == 0 && m20 == 0 && m21 == 0 && m22 == 0;
 		}
 
 		constexpr T Determinant() const
 		{
-			return m00 * m11 - m01 * m10;
+			return m00 * (m11 * m22 - m12 * m21) - m01 * (m10 * m22 - m12 * m20) + m02 * (m10 * m21 - m11 * m20);
 		}
 
 		constexpr bool IsSingular() const
@@ -47,40 +53,36 @@ namespace PT
 			return Determinant() == 0;
 		}
 
-		constexpr Matrix2x2<T> Inverse() const
+		constexpr Matrix3x3<T> Inverse() const
 		{
 			CHECK(!IsSingular(), "Can't invert a singular matrix.");
-			return (1 / Determinant()) / Matrix2x2<T> {m11, -m10, -m01, m11};
+			Matrix3x3<T> adjugate{
+				{m11 * m22 - m12 * m21, m12 * m20 - m10 * m22, m10 * m21 - m11 * m20}, // First column
+				{m02 * m20 - m02 * m22, m00 * m22 - m02 * m20, m01 * m20 - m00 * m21}, // Second column
+				{m01 * m12 - m02 * m11, m02 * m10 - m00 * m12, m00 * m11 - m01 * m10}, // Third column
+			};
+			return (1 / Determinant()) * adjugate;
 		}
 
-		constexpr Matrix2x2<T> Transpose() const
+		constexpr Matrix3x3<T> Transpose() const
 		{
-			return Matrix2x2<T> {m00, m01, m10, m11};
+			return Matrix3x3<T> {m00, m01, m02, m10, m11, m12, m20, m21, m22};
 		}
 
-		constexpr static Matrix2x2<T> Identity()
+		constexpr static Matrix3x3<T> Identity()
 		{
-			return Matrix2x2<T> {1, 0, 0, 1};
+			return Matrix3x3<T> {1, 0, 0, 0, 1, 0, 0, 0, 1};
 		}
 
-		constexpr static Matrix2x2<T> Zero()
+		constexpr static Matrix3x3<T> Zero()
 		{
-			return Matrix2x2<T> {0};
-		}
-
-		constexpr Matrix2x2<T>& operator=(const Matrix2x2<T>& v)
-		{
-			m00 = v.m00;
-			m01 = v.m01;
-			m10 = v.m10;
-			m11 = v.m11;
-			return *this;
+			return Matrix3x3<T> {0};
 		}
 
 		constexpr T GetElement(std::size_t index_row, std::size_t index_column) const
 		{
-			CHECK(index_row == 0 || index_row == 1, "The row index must be either 0 or 1 for a Matrix2x2.");
-			CHECK(index_column == 0 || index_column == 1, "The column index must be either 0 or 1 for a Matrix2x2.");
+			CHECK(index_row == 0 || index_row == 1 || index_row == 2, "The row index must be either 0, 1 or 2 for a Matrix3x3.");
+			CHECK(index_column == 0 || index_column == 1 || index_column == 2, "The column index must be either 0, 1 or 2 for a Matrix3x3.");
 			if (index_row == 0 && index_column == 0)
 			{
 				return m00;
@@ -89,20 +91,40 @@ namespace PT
 			{
 				return m10;
 			}
+			else if (index_row == 2 && index_column == 0)
+			{
+				return m20;
+			}
 			else if (index_row == 0 && index_column == 1)
 			{
 				return m01;
 			}
-			else
+			else if (index_row == 1 && index_column == 1)
 			{
 				return m11;
+			}
+			else if (index_row == 2 && index_column == 1)
+			{
+				return m21;
+			}
+			else if (index_row == 0 && index_column == 2)
+			{
+				return m02;
+			}
+			else if (index_row == 1 && index_column == 2)
+			{
+				return m12;
+			}
+			else
+			{
+				return m22;
 			}
 		}
 
 		constexpr T& GetElement(std::size_t index_row, std::size_t index_column)
 		{
-			CHECK(index_row == 0 || index_row == 1, "The row index must be either 0 or 1 for a Matrix2x2.");
-			CHECK(index_column == 0 || index_column == 1, "The column index must be either 0 or 1 for a Matrix2x2.");
+			CHECK(index_row == 0 || index_row == 1 || index_row == 2, "The row index must be either 0, 1 or 2 for a Matrix3x3.");
+			CHECK(index_column == 0 || index_column == 1 || index_column == 2, "The column index must be either 0, 1 or 2 for a Matrix3x3.");
 			if (index_row == 0 && index_column == 0)
 			{
 				return m00;
@@ -111,14 +133,53 @@ namespace PT
 			{
 				return m10;
 			}
+			else if (index_row == 2 && index_column == 0)
+			{
+				return m20;
+			}
 			else if (index_row == 0 && index_column == 1)
 			{
 				return m01;
 			}
-			else
+			else if (index_row == 1 && index_column == 1)
 			{
 				return m11;
 			}
+			else if (index_row == 2 && index_column == 1)
+			{
+				return m21;
+			}
+			else if (index_row == 0 && index_column == 2)
+			{
+				return m02;
+			}
+			else if (index_row == 1 && index_column == 2)
+			{
+				return m12;
+			}
+			else
+			{
+				return m22;
+			}
+		}
+
+		constexpr Vector3<T> GetDiagonal() const
+		{
+			return Vector3<T> {m00, m11, m22};
+		}
+
+		constexpr Matrix3x3<T>& operator=(const Matrix3x3<T>& m)
+		{
+			m00 = m.m00;
+			m01 = m.m01;
+			m02 = m.m02;
+			m10 = m.m10;
+			m11 = m.m11;
+			m12 = m.m12;
+			m20 = m.m20;
+			m21 = m.m21;
+			m22 = m.m22;
+			return *this;
 		}
 
 #ifdef __cpp_multidimensional_subscript
@@ -133,37 +194,43 @@ namespace PT
 		}
 #endif
 
-		constexpr bool operator==(const Matrix2x2<T>& m) const
+		constexpr bool operator==(const Matrix3x3<T>& m) const
 		{
-			return m00 == m.m00 && m01 == m.m01 && m10 == m.m10 && m11 == m.m11;
+			return m00 == m.m00 && m01 == m.m01 && m02 == m.m02 && m10 == m.m10 && m11 == m.m11 && m12 == m.m12 && m20 == m.m20 && m21 == m.m21 && m22 == m.m22;
 		}
 
 		// Operator != is implicitely generated from operator ==.
 
 
 
-		constexpr Matrix2x2<T> operator-() const
+		constexpr Matrix3x3<T> operator-() const
 		{
-			return Matrix2x2<T> {m00, m10, m01, m11};
+			return Matrix3x3<T> {-m00, -m10, -m20, -m01, -m11, -m21, -m02, -m12, -m22};
 		}
 
-		constexpr Matrix2x2<T> operator*(T s) const
+		constexpr Matrix3x3<T> operator*(T s) const
 		{
-			return Matrix2x2<T> {m00 * s, m10 * s, m01 * s, m11 * s};
+			return Matrix3x3<T> {m00 * s, m10 * s, m20 * s, m01 * s, m11 * s, m21 * s, m02 * s, m12 * s, m22 * s};
 		}
 
-		constexpr Matrix2x2<T>& operator*=(T s)
+		constexpr Matrix3x3<T>& operator*=(T s)
 		{
 			m00 *= s;
 			m01 *= s;
+			m02 *= s;
 			m10 *= s;
 			m11 *= s;
+			m12 *= s;
+			m20 *= s;
+			m21 *= s;
+			m22 *= s;
 			return *this;
 		}
 
-		constexpr Matrix2x2<T> operator*(const Matrix2x2<T>& m) const
+		constexpr Matrix3x3<T> operator*(const Matrix3x3<T>& m) const
 		{
-			return Matrix2x2<T> {m00 * m.m00 + m01 * m.m10, m10 * m.m00 + m11 * m.m10, m00 * m.m01 + m01 * m.m11, m10 * m.m00 + m11 * m.m11};
+			// TODO : implement
+			return Matrix3x3<T> {m00 * m.m00 + m01 * m.m10, m10 * m.m00 + m11 * m.m10, m00 * m.m01 + m01 * m.m11, m10 * m.m00 + m11 * m.m11};
 		}
 
 		constexpr Matrix2x2<T>& operator*=(const Matrix2x2<T>& m) const
@@ -231,14 +298,15 @@ namespace PT
 		friend std::ostream& operator<<(std::ostream& os, const Matrix2x2<T>& m);
 			
 	private:
-		T m00, m01;
-		T m10, m11;
+		T m00, m01, m02;
+		T m10, m11, m12;
+		T m20, m21, m22;
 	};
 
-	using Matrix2x2f = Matrix2x2<float>;
-	using Matrix2x2i = Matrix2x2<int>;
-	using Matrix2x2u = Matrix2x2<unsigned int>;
-	using Matrix2x2d = Matrix2x2<double>;
+	using Matrix3x3f = Matrix3x3<float>;
+	using Matrix3x3i = Matrix3x3<int>;
+	using Matrix3x3u = Matrix3x3<unsigned int>;
+	using Matrix3x3d = Matrix3x3<double>;
 
 	template <typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
 	std::ostream& operator<<(std::ostream& os, const Matrix2x2<T>& m) {
@@ -322,6 +390,8 @@ namespace PT
 	constexpr bool operator==(const Matrix2x2<T>& m0, const Matrix2x2<T>& m1) {
 		return m0 == m1;
 	}
+
+
 
 } // namespace PT
 

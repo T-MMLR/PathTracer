@@ -10,7 +10,7 @@
 #include <cstdlib>
 #include <cassert>
 #include <chrono>
-#include <Windows.h>
+#include <windows.h>
 #include <wrl.h>
 #include "vector.h"
 

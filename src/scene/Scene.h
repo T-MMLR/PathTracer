@@ -13,10 +13,17 @@ namespace PT
 	class Scene
 	{
 	public:
-		Scene() = default;
+		Scene(const std::string& name, std::shared_ptr<SceneNode> rootNode) : name{ name }, rootNode{ rootNode } {};
+
+		std::shared_ptr<SceneNode> GetRootNode() const;
+		std::string GetName() const;
+
+		static const std::string DEFAULT_SCENE_NAME;
+
+		friend std::ostream& operator<<(std::ostream& os, const Scene& m);
 	private:
 		std::string name;
-		SceneNode rootNode;
+		std::shared_ptr<SceneNode> rootNode;
 	};
 } // namespace PT
 

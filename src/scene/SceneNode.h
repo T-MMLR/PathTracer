@@ -8,6 +8,8 @@
 #include <vector>
 
 #include "Shape.h"
+#include "PathTracer.h"
+#include "SceneLoader.h"
 
 namespace PT
 {
@@ -22,12 +24,22 @@ namespace PT
 		std::shared_ptr<Shape> GetShape() const;
 		size_t GetNumChildren() const;
 		std::shared_ptr<SceneNode> GetChild(size_t index) const;
+		const Vector3<Real>& GetTranslation() const;
+		Real GetUniformScale() const;
+
+		static const std::string DEFAULT_NODE_NAME;
+
+		friend class SceneLoader;
 	private:
 		std::string name;
 		std::shared_ptr<SceneNode> parent;
 		std::vector<std::shared_ptr<SceneNode>> children;
 		std::shared_ptr<Shape> shape;
-		// TODO : transform
+
+		Vector3<Real> translation;
+		Real uniformScale;
+		// TODO : add rotation
+		// TODO : transform matrix
 	};
 } // namespace PT
 

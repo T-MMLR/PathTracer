@@ -2,7 +2,7 @@
 #include <cassert>
 
 #include "vector.h"
-#include "matrix.h"
+#include "matrix2.h"
 #include "check.h"
 
 using namespace PT;
