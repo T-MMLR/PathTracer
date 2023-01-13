@@ -8,20 +8,25 @@
 #include <assimp/scene.h>           // Output data structure
 #include <assimp/postprocess.h>     // Post processing flags
 
-#include "Scene.h"
-#include "SceneNode.h"
+#include "scene/Scene.h"
+#include "scene/SceneNode.h"
+#include "shapes/CompoundShape.h"
 
 #include "check.h"
 
 namespace PT
 {
+	class SceneNode;
+	class Scene;
+
 	class SceneLoader
 	{
 	public:
 		SceneLoader() = default;
 		std::shared_ptr<Scene> LoadScene(const char* path);
+		CompoundShape LoadMesh(const aiMesh* mesh);
 	private:
-		std::shared_ptr<SceneNode> LoadSceneNode(const aiNode* node, std::shared_ptr<SceneNode> parent=nullptr);
+		std::shared_ptr<SceneNode> LoadSceneNode(const aiScene* scene, const aiNode* node, std::shared_ptr<SceneNode> parent=nullptr);
 	};
 } // namespace PT
 

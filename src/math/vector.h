@@ -49,13 +49,13 @@ namespace PT
 			return x == 0 && y == 0;
 		}
 
-		constexpr Vector2 AsNormalized() const
+		constexpr Vector2<T> AsNormalized() const
 		{
 			CHECK(Length() != 0, "Can't normalize a 0 length vector.");
 			return *this / Length();
 		}
 
-		constexpr T Dot(const Vector2& v)
+		constexpr T Dot(const Vector2<T>& v)
 		{
 			return x * v.x + y * v.y;
 		}
@@ -283,15 +283,20 @@ namespace PT
 			return x == 0 && y == 0 && z == 0;
 		}
 
-		constexpr Vector3 AsNormalized() const
+		constexpr Vector3<T> AsNormalized() const
 		{
 			CHECK(Length() != 0, "Can't normalize a 0 length vector.");
 			return *this / Length();
 		}
 
-		constexpr T Dot(const Vector3& v)
+		constexpr T Dot(const Vector3<T>& v)
 		{
 			return x * v.x + y * v.y + z * v.z;
+		}
+
+		constexpr Vector3<T> Cross(const Vector3<T>& v)
+		{
+			return Vector3<T>{y * v.z - v.y * z, z * v.x - x * v.z, x * v.y - y * v.x};
 		}
 
 		constexpr T GetX() const

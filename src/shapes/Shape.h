@@ -12,10 +12,11 @@ namespace PT
 	class Shape
 	{
 	public:
-		Shape() = delete;
+		Shape() = default;
 		virtual ~Shape() = 0;
 
-		bool Intersects(const Ray<Real>& ray);
+		// TODO : add const
+		virtual bool Intersects(const Ray<Real>& ray) = 0;
 	};
 } // namespace PT
 

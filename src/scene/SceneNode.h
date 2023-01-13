@@ -21,6 +21,7 @@ namespace PT
 		bool IsRootNode() const;
 		bool IsLeafNode() const;
 		bool HasShape() const;
+		std::string GetName() const;
 		std::shared_ptr<Shape> GetShape() const;
 		size_t GetNumChildren() const;
 		std::shared_ptr<SceneNode> GetChild(size_t index) const;
@@ -30,14 +31,16 @@ namespace PT
 		static const std::string DEFAULT_NODE_NAME;
 
 		friend class SceneLoader;
+
+		friend std::ostream& operator<<(std::ostream& os, const SceneNode& m);
 	private:
 		std::string name;
 		std::shared_ptr<SceneNode> parent;
 		std::vector<std::shared_ptr<SceneNode>> children;
 		std::shared_ptr<Shape> shape;
 
-		Vector3<Real> translation;
-		Real uniformScale;
+		Vector3<Real> translation{0, 0, 0};
+		Real uniformScale {1};
 		// TODO : add rotation
 		// TODO : transform matrix
 	};

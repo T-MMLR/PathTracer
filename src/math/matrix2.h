@@ -267,11 +267,6 @@ namespace PT
 	}
 
 	template<typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
-	constexpr Matrix2x2<T> operator*(const Matrix2x2<T>& m1, const Matrix2x2<T>& m2) {
-		return m1 * m2;
-	}
-
-	template<typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
 	constexpr Vector2<T> operator*(const Matrix2x2<T>& m, const Vector2<T>& v) {
 		return m * v;
 	}
@@ -299,12 +294,6 @@ namespace PT
 	}
 
 	template<typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
-	constexpr Matrix2x2<T>& operator*=(Matrix2x2<T>& m0, const Matrix2x2<T>& m1) {
-		m0 *= m1;
-		return m0;
-	}
-
-	template<typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
 	constexpr Matrix2x2<T>& operator*=(Matrix2x2<T>& m, T s) {
 		m *= s;
 		return m;
@@ -327,8 +316,6 @@ namespace PT
 	constexpr bool operator==(const Matrix2x2<T>& m0, const Matrix2x2<T>& m1) {
 		return m0 == m1;
 	}
-
-
 
 } // namespace PT
 

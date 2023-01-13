@@ -39,11 +39,11 @@ std::shared_ptr<Scene> PT::SceneLoader::LoadScene(const char* path)
         }
     }
 
-    std::shared_ptr<Scene> scene = std::make_shared<Scene>(name, LoadSceneNode(assimp_scene->mRootNode));
+    std::shared_ptr<Scene> scene = std::make_shared<Scene>(name, LoadSceneNode(assimp_scene, assimp_scene->mRootNode));
 	return scene;
 }
 
-std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiNode* node, std::shared_ptr<SceneNode> parent)
+std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiScene* scene, const aiNode* node, std::shared_ptr<SceneNode> parent)
 {
     if (node == nullptr)
     {
@@ -59,14 +59,41 @@ std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiNode* node, st
 
     std::shared_ptr<SceneNode> scene_node = std::make_shared<SceneNode>(name, nullptr, parent);
 
+    std::shared_ptr<Shape> shape = nullptr;
+    if (node->mNumMeshes > 0)
+    {
+        std::vector<Shape> meshes{};
+        meshes.resize(node->mNumMeshes);
+        for (unsigned int i = 0; i < node->mNumMeshes; i++)
+        {
+            unsigned int mesh_index = node->mMeshes[i];
+            CHECK(mesh_index < scene->mNumMeshes, "Invalid mesh index.");
+            aiMesh* mesh = scene->mMeshes[mesh_index];
+            meshes[i] = std::move(LoadMesh(mesh));
+        }
+
+        shape = std::make_shared<CompoundShape>(meshes);
+    }
+    
+
     std::vector<std::shared_ptr<SceneNode>> children{};
     children.resize(node->mNumChildren);
     for (unsigned int i = 0; i < node->mNumChildren; i++)
     {
-        children[i] = LoadSceneNode(node->mChildren[i], scene_node);
+        children[i] = LoadSceneNode(scene, node->mChildren[i], scene_node);
     }
 
     scene_node->children = children;
 
     return scene_node;
+}
+
+CompoundShape SceneLoader::LoadMesh(const aiMesh* mesh)
+{
+    for (unsigned int i = 0; i < mesh->mNumFaces; i++)
+    {
+        aiFace face = mesh->mFaces[i];
+        CHECK(face.mNumIndices == 3, "The face should be a triangle.");
+    }
+    return CompoundShape{ {} };
 }

@@ -21,6 +21,7 @@
 using namespace PT;
 
 #include "PathTracer.h"
+#include <scene/SceneLoader.h>
 
 // TODO : NOMINMAX
 
@@ -384,6 +385,19 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
     g_IsInitialized = true;
 
     ImportModel(R"(C:\Users\timgo\Desktop\Cours Master\S2\Memoire\PathTracer\data\TestAnimCamera.fbx)");
+    SceneLoader loader{};
+    std::shared_ptr<Scene> scene = loader.LoadScene(R"(C:\Users\timgo\Desktop\Cours Master\S2\Memoire\PathTracer\data\TestAnimCamera.fbx)");
+    OutputDebugString("Loaded scene.\n");
+    if (scene == nullptr)
+    {
+        OutputDebugString("The scene could not be loaded.\n");
+    }
+    else
+    {
+        std::stringstream strstream{};
+        strstream << *scene;
+        OutputDebugString(strstream.str().c_str());
+    }
 
     arr = new uint32_t[g_ClientWidth * g_ClientHeight];
     std::fill(arr, arr + g_ClientWidth * g_ClientHeight, RGB(0, 100, 25));

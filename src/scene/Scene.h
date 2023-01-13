@@ -10,6 +10,8 @@
 
 namespace PT
 {
+	class SceneNode;
+
 	class Scene
 	{
 	public:

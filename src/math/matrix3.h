@@ -7,7 +7,6 @@
 #include <iostream> // std::ostream
 
 #include "vector.h"
-#include "matrix2.h"
 
 #include "check.h"
 
@@ -229,73 +228,92 @@ namespace PT
 
 		constexpr Matrix3x3<T> operator*(const Matrix3x3<T>& m) const
 		{
-			// TODO : implement
-			return Matrix3x3<T> {m00 * m.m00 + m01 * m.m10, m10 * m.m00 + m11 * m.m10, m00 * m.m01 + m01 * m.m11, m10 * m.m00 + m11 * m.m11};
+			return Matrix3x3<T> {
+				{m00 * m.m00 + m01 * m.m01 + m02 * m.m02, m10 * m.m00 + m11 * m.m10 + m12 * m.m20, m20 * m.m00 + m21 * m.m10 + m22 * m.m20}, // First column
+				{m00 * m.m01 + m01 * m.m11 + m02 * m.m21, m10 * m.m01 + m11 * m.m11 + m12 * m.m21, m20 * m.m01 + m21 * m.m11 + m22 * m.m21}, // Second column
+				{m00 * m.m02 + m01 * m.m12 + m02 * m.m22, m10 * m.m02 + m11 * m.m12 + m12 * m.m22, m20 * m.m02 + m21 * m.m12 + m22 * m.m22}, // Third column
+			};
 		}
 
-		constexpr Matrix2x2<T>& operator*=(const Matrix2x2<T>& m) const
+		constexpr Matrix3x3<T>& operator*=(const Matrix3x3<T>& m) const
 		{
-			T newM00 = m00 * m.m00 + m01 * m.m10;
-			T newM10 = m10 * m.m00 + m11 * m.m10;
-			T newM01 = m00 * m.m01 + m01 * m.m11;
-			T newM11 = m10 * m.m00 + m11 * m.m11;
-			m00 = newM00;
-			m01 = newM01;
-			m10 = newM10;
-			m11 = newM11;
+			T newM00 = m00 * m.m00 + m01 * m.m01 + m02 * m.m02;
+			T newM10 = m10 * m.m00 + m11 * m.m10 + m12 * m.m20;
+			T newM20 = m20 * m.m00 + m21 * m.m10 + m22 * m.m20;
+			T newM01 = m00 * m.m01 + m01 * m.m11 + m02 * m.m21;
+			T newM11 = m10 * m.m01 + m11 * m.m11 + m12 * m.m21;
+			T newM21 = m20 * m.m01 + m21 * m.m11 + m22 * m.m21;
+			T newM02 = m00 * m.m02 + m01 * m.m12 + m02 * m.m22;
+			T newM12 = m10 * m.m02 + m11 * m.m12 + m12 * m.m22;
+			T newM22 = m20 * m.m02 + m21 * m.m12 + m22 * m.m22;
 			return *this;
 		}
 
-		constexpr Vector2<T> operator*(const Vector2<T>& v) const
+		constexpr Vector3<T> operator*(const Vector3<T>& v) const
 		{
-			return Vector2<T> {m00 * v.GetX() + m01 * v.GetY(), m10 * v.GetX() + m11 * v.GetY()};
+			return Vector3<T> {m00 * v.GetX() + m01 * v.GetY() + m02 * v.GetZ(), m10 * v.GetX() + m11 * v.GetY() + m12 * v.GetZ(), m10 * v.GetX() + m11 * v.GetY() + m12 * v.GetZ(), m20 * v.GetX() + m21 * v.GetY() + m22 * v.GetZ()};
 		}
 
-		constexpr Matrix2x2<T> operator/(T s) const
+		constexpr Matrix3x3<T> operator/(T s) const
 		{
 			CHECK(s != 0, "Can not divide by zero.");
-			return Matrix2x2<T> {m00 / s, m10 / s, m01 / s, m11 / s};
+			return Matrix3x3<T> {m00 / s, m10 / s, m20 / s, m01 / s, m11 / s, m21 / s, m02 / s, m12 / s, m22 / s};
 		}
 
-		constexpr Matrix2x2<T>& operator/=(T s)
+		constexpr Matrix3x3<T>& operator/=(T s)
 		{
 			CHECK(s != 0, "Can not divide by zero.");
 			m00 /= s;
 			m01 /= s;
+			m02 /= s;
 			m10 /= s;
 			m11 /= s;
+			m12 /= s;
+			m20 /= s;
+			m21 /= s;
+			m22 /= s;
 			return *this;
 		}
 
-		constexpr Matrix2x2<T> operator+(const Matrix2x2<T>& m) const
+		constexpr Matrix3x3<T> operator+(const Matrix3x3<T>& m) const
 		{
-			return Matrix2x2<T> {m00 + m.m00, m10 + m.m10, m01 + m.m01, m11 + m.m11};
+			return Matrix3x3<T> {m00 + m.m00, m10 + m.m10, m20 + m.m20, m01 + m.m01, m11 + m.m11, m21 + m.m21, m02 + m.m02, m12 + m.m12, m22 + m.m22};
 		}
 
-		constexpr Matrix2x2<T>& operator+=(const Matrix2x2<T>& m)
+		constexpr Matrix3x3<T>& operator+=(const Matrix3x3<T>& m)
 		{
 			m00 += m.m00;
 			m01 += m.m01;
+			m02 += m.m02;
 			m10 += m.m10;
 			m11 += m.m11;
+			m12 += m.m12;
+			m20 += m.m20;
+			m21 += m.m21;
+			m22 += m.m22;
 			return *this;
 		}
 
-		constexpr Matrix2x2<T> operator-(const Matrix2x2<T>& m) const
+		constexpr Matrix3x3<T> operator-(const Matrix3x3<T>& m) const
 		{
-			return Matrix2x2<T> {m00 - m.m00, m10 - m.m10, m01 - m.m01, m11 - m.m11};
+			return Matrix3x3<T> {m00 - m.m00, m10 - m.m10, m20 - m.m20, m01 - m.m01, m11 - m.m11, m21 - m.m21, m02 - m.m02, m12 - m.m12, m22 - m.m22};
 		}
 
-		constexpr Matrix2x2<T>& operator-=(const Matrix2x2<T>& m)
+		constexpr Matrix3x3<T>& operator-=(const Matrix3x3<T>& m)
 		{
 			m00 -= m.m00;
 			m01 -= m.m01;
+			m02 -= m.m02;
 			m10 -= m.m10;
 			m11 -= m.m11;
+			m12 -= m.m12;
+			m20 -= m.m20;
+			m21 -= m.m21;
+			m22 -= m.m22;
 			return *this;
 		}
 		
-		friend std::ostream& operator<<(std::ostream& os, const Matrix2x2<T>& m);
+		friend std::ostream& operator<<(std::ostream& os, const Matrix3x3<T>& m);
 			
 	private:
 		T m00, m01, m02;
@@ -309,66 +327,55 @@ namespace PT
 	using Matrix3x3d = Matrix3x3<double>;
 
 	template <typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
-	std::ostream& operator<<(std::ostream& os, const Matrix2x2<T>& m) {
-		os << "Matrix2x2(" << m.m00 << ", " << m.m10 << ", " << m.m01 << ", " << m.m11 << ")";
+	std::ostream& operator<<(std::ostream& os, const Matrix3x3<T>& m) {
+		os << "Matrix3x3(" << m.m00 << ", " << m.m10 << ", " << m.m20 << ", " << m.m01 << ", " << m.m11 << ", " << m.m21 << ", " << m.m02 << ", " << m.m12 << ", " << m.m22 << ")";
 		return os;
 	}
 
 	template<typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
-	constexpr Matrix2x2<T> operator+(const Matrix2x2<T>& m0, const Matrix2x2<T>& m1) {
+	constexpr Matrix3x3<T> operator+(const Matrix3x3<T>& m0, const Matrix3x3<T>& m1) {
 		return m0 + m1;
 	}
 
 	template<typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
-	constexpr Matrix2x2<T> operator-(const Matrix2x2<T>& m0, const Matrix2x2<T>& m1) {
+	constexpr Matrix3x3<T> operator-(const Matrix3x3<T>& m0, const Matrix3x3<T>& m1) {
 		return m0 - m1;
 	}
 
 	template<typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
-	constexpr Matrix2x2<T> operator*(const Matrix2x2<T>& m, const T s) {
+	constexpr Matrix3x3<T> operator*(const Matrix3x3<T>& m, const T s) {
 		return m * s;
 	}
 
 	template<typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
-	constexpr Matrix2x2<T> operator*(const Matrix2x2<T>& m1, const Matrix2x2<T>& m2) {
-		return m1 * m2;
-	}
-
-	template<typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
-	constexpr Vector2<T> operator*(const Matrix2x2<T>& m, const Vector2<T>& v) {
+	constexpr Vector3<T> operator*(const Matrix3x3<T>& m, const Vector3<T>& v) {
 		return m * v;
 	}
 
 	template<typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
-	constexpr Matrix2x2<T> operator/(const Matrix2x2<T>& m, const T s) {
+	constexpr Matrix3x3<T> operator/(const Matrix3x3<T>& m, const T s) {
 		return m / s;
 	}
 
 	template<typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
-	constexpr Matrix2x2<T> operator*(const T s, const Matrix2x2<T>& m) {
+	constexpr Matrix3x3<T> operator*(const T s, const Matrix3x3<T>& m) {
 		return m * s;
 	}
 
 	template<typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
-	constexpr Matrix2x2<T>& operator+=(Matrix2x2<T>& m0, const Matrix2x2<T>& m1) {
+	constexpr Matrix3x3<T>& operator+=(Matrix3x3<T>& m0, const Matrix3x3<T>& m1) {
 		m0 += m1;
 		return m0;
 	}
 
 	template<typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
-	constexpr Matrix2x2<T>& operator-=(Matrix2x2<T>& m0, const Matrix2x2<T>& m1) {
+	constexpr Matrix3x3<T>& operator-=(Matrix3x3<T>& m0, const Matrix3x3<T>& m1) {
 		m0 -= m1;
 		return m0;
 	}
 
 	template<typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
-	constexpr Matrix2x2<T>& operator*=(Matrix2x2<T>& m0, const Matrix2x2<T>& m1) {
-		m0 *= m1;
-		return m0;
-	}
-
-	template<typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
-	constexpr Matrix2x2<T>& operator*=(Matrix2x2<T>& m, T s) {
+	constexpr Matrix3x3<T>& operator*=(Matrix3x3<T>& m, T s) {
 		m *= s;
 		return m;
 	}
@@ -376,22 +383,20 @@ namespace PT
 
 
 	template<typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
-	constexpr Matrix2x2<T>& operator/=(Matrix2x2<T>& m, T s) {
+	constexpr Matrix3x3<T>& operator/=(Matrix3x3<T>& m, T s) {
 		m /= s;
 		return m;
 	}
 
 	template<typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
-	constexpr Matrix2x2<T> operator-(const Matrix2x2<T>& m) {
+	constexpr Matrix3x3<T> operator-(const Matrix3x3<T>& m) {
 		return -m;
 	}
 
 	template<typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
-	constexpr bool operator==(const Matrix2x2<T>& m0, const Matrix2x2<T>& m1) {
+	constexpr bool operator==(const Matrix3x3<T>& m0, const Matrix3x3<T>& m1) {
 		return m0 == m1;
 	}
-
-
 
 } // namespace PT
 

@@ -19,11 +19,11 @@ std::ostream& PT::operator<<(std::ostream& os, const Scene& m)
 	os << "Scene : " << m.GetName() << "\n";
 	if (m.GetRootNode() != nullptr)
 	{
-		os << m.GetRootNode();
+		os << *m.GetRootNode() << "\n";
 	}
 	else
 	{
-		os << "No root node.";
+		os << "No root node.\n";
 	}
 	return os;
 }

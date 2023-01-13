@@ -6,7 +6,7 @@
 #include <type_traits> // std::enable_if_t, std::is_arithmetic
 
 #include "vector.h"
-
+#include "PathTracer.h"
 #include "check.h"
 
 namespace PT
