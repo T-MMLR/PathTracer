@@ -18,6 +18,7 @@ int main()
 	Matrix2x2<float> matA{ Vector2<float>{1.0f, 0.0f}, Vector2<float>{0.0f, 1.0f} };
 	Matrix2x2<float> matB{ Vector2<float>{1.0f, 4.0f}, Vector2<float>{-8.0f, 0.5f} };
 	Matrix2x2<float> matB_list{ 1.0f, 4.0f, -8.0f, 0.5f };
+	Matrix2x2<float> matB__times_two{ 2.0f, 8.0f, -16.0f, 1.0f };
 	std::cerr << a << std::endl;
 	std::cerr << matA << std::endl;
 	CHECK_EQ(matB, matB_list);
@@ -26,7 +27,12 @@ int main()
 	CHECK(!identity.IsZero(), "The identity matrix isn't a zero matrix.");
 	CHECK(!identity.IsSingular(), "The identity matrix isn't singular.");
 	CHECK_EQ(matA * identity, matA);
+	CHECK_EQ(identity.Determinant(), 1);
+	CHECK_EQ(matB.Determinant(), 32.5f);
 	CHECK_EQ(identity * matA, matA);
+	CHECK_EQ(matB * 2.0f, 2.0f * matB);
+	CHECK_EQ(matB * 2.0f, matB__times_two);
+	CHECK_EQ(matB * 2.0f, matB + matB);
 	std::cerr << (matB * identity) << "\n" << matB << std::endl;
 	CHECK_EQ(matB * identity, matB);
 	CHECK_EQ(identity * matB, matB);
@@ -41,6 +47,6 @@ int main()
 	CHECK_EQ(matA * a, a);
 	Matrix2x2<float> zero = Matrix2x2<float>::Zero();
 	CHECK(zero.IsZero(), "The zero matrix should have IsZero() == true.");
-	CHECK(zero.IsSingular(), "The zero matrix is singular.")
+	CHECK(zero.IsSingular(), "The zero matrix is singular.");
 	return EXIT_SUCCESS;
 }
