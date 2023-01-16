@@ -1,5 +1,5 @@
-#ifndef PT_MATRIX_H
-#define PT_MATRIX_H
+#ifndef PT_MATRIX_3_H
+#define PT_MATRIX_3_H
 
 #pragma once
 
@@ -25,16 +25,16 @@ namespace PT
 		// Copy constructor
 		Matrix3x3(const Matrix3x3<T>& m) : m00{ m.m00 }, m01{ m.m01 }, m02{ m.m02 }, m10{ m.m10 }, m11{ m.m11 }, m12{ m.m12 }, m20{ m.m20 }, m21{ m.m21 }, m22{ m.m22 } {};
 		// Move constructor, the parameter must be non-const since it steals the memory of the other object.
-		Matrix3x3(Matrix3x3<T>&& v) : m00{ m.m00 }, m01{ m.m01 }, m02{ m.m02 }, m10{ m.m10 }, m11{ m.m11 }, m12{ m.m12 }, m20{ m.m20 }, m21{ m.m21 }, m22{ m.m22 } {
-			v.m00 = 0;
-			v.m01 = 0;
-			v.m02 = 0;
-			v.m10 = 0;
-			v.m11 = 0;
-			v.m12 = 0;
-			v.m20 = 0;
-			v.m21 = 0;
-			v.m22 = 0;
+		Matrix3x3(Matrix3x3<T>&& m) : m00{ m.m00 }, m01{ m.m01 }, m02{ m.m02 }, m10{ m.m10 }, m11{ m.m11 }, m12{ m.m12 }, m20{ m.m20 }, m21{ m.m21 }, m22{ m.m22 } {
+			m.m00 = 0;
+			m.m01 = 0;
+			m.m02 = 0;
+			m.m10 = 0;
+			m.m11 = 0;
+			m.m12 = 0;
+			m.m20 = 0;
+			m.m21 = 0;
+			m.m22 = 0;
 		};
 
 		constexpr bool IsZero() const
@@ -313,7 +313,8 @@ namespace PT
 			return *this;
 		}
 		
-		friend std::ostream& operator<<(std::ostream& os, const Matrix3x3<T>& m);
+		template <typename U, std::enable_if_t<std::is_arithmetic<U>::value, bool>>
+		friend std::ostream& operator<<(std::ostream& os, const Matrix3x3<U>& m);
 			
 	private:
 		T m00, m01, m02;

@@ -162,7 +162,8 @@ namespace PT
 			return *this;
 		}
 		
-		friend std::ostream& operator<<(std::ostream& os, const Vector2<T>& v);
+		template <typename U, std::enable_if_t<std::is_arithmetic<U>::value, bool>>
+		friend std::ostream& operator<<(std::ostream& os, const Vector2<U>& v);
 			
 	private:
 		T x;

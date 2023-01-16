@@ -6,7 +6,7 @@ cmake_minimum_required (VERSION 3.8)
 project ("PathTracer")
 
 # Ajoutez une source à l'exécutable de ce projet.
-add_executable (PathTracer WIN32 "PathTracer.cpp" "PathTracer.h" "src/math/vector.h" "src/util/check.h" "src/math/ray.h" "src/math/matrix2.h" "src/scene/SceneLoader.h" "src/scene/SceneLoader.cpp"  "src/scene/Scene.h" "src/scene/Scene.cpp" "src/scene/SceneNode.h" "src/scene/SceneNode.cpp" "src/shapes/Shape.h" "src/shapes/Shape.cpp" "src/math/matrix3.h" "src/shapes/Triangle.h" "src/shapes/Triangle.cpp"   "src/shapes/CompoundShape.h" "src/shapes/CompoundShape.cpp")
+add_executable (PathTracer WIN32 "PathTracer.cpp" "PathTracer.h" "src/math/vector.h" "src/util/check.h" "src/math/ray.h" "src/math/matrix2.h" "src/scene/SceneLoader.h" "src/scene/SceneLoader.cpp"  "src/scene/Scene.h" "src/scene/Scene.cpp" "src/scene/SceneNode.h" "src/scene/SceneNode.cpp" "src/shapes/Shape.h" "src/shapes/Shape.cpp" "src/math/matrix3.h" "src/shapes/Triangle.h" "src/shapes/Triangle.cpp"   "src/shapes/CompoundShape.h" "src/shapes/CompoundShape.cpp" "src/math/matrix4.h")
 if(MSVC)
   add_compile_options(/W4 /WX /fsanitize=address)
 else()
@@ -27,5 +27,6 @@ target_include_directories(PathTracer PRIVATE "src/util/")
 target_include_directories(PathTracer PRIVATE "src/scene/")
 target_include_directories(PathTracer PRIVATE "src/shapes/")
 
+set(CMAKE_CTEST_ARGUMENTS "--output-on-failure;${CMAKE_CTEST_ARGUMENTS}")
 enable_testing()
 add_subdirectory("tests")

@@ -1,5 +1,5 @@
-#ifndef PT_MATRIX_H
-#define PT_MATRIX_H
+#ifndef PT_MATRIX_2_H
+#define PT_MATRIX_2_H
 
 #pragma once
 
@@ -168,7 +168,7 @@ namespace PT
 
 		constexpr Matrix2x2<T> operator*(const Matrix2x2<T>& m) const
 		{
-			return Matrix2x2<T> {m00 * m.m00 + m01 * m.m10, m10 * m.m00 + m11 * m.m10, m00 * m.m01 + m01 * m.m11, m10 * m.m00 + m11 * m.m11};
+			return Matrix2x2<T> {m00 * m.m00 + m01 * m.m10, m10 * m.m00 + m11 * m.m10, m00 * m.m01 + m01 * m.m11, m10 * m.m01 + m11 * m.m11};
 		}
 
 		constexpr Matrix2x2<T>& operator*=(const Matrix2x2<T>& m) const
@@ -233,7 +233,8 @@ namespace PT
 			return *this;
 		}
 		
-		friend std::ostream& operator<<(std::ostream& os, const Matrix2x2<T>& m);
+		template <typename U, std::enable_if_t<std::is_arithmetic<U>::value, bool>>
+		friend std::ostream& operator<<(std::ostream& os, const Matrix2x2<U>& m);
 			
 	private:
 		T m00, m01;

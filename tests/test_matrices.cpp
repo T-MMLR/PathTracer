@@ -1,5 +1,6 @@
 #include <cstdlib>
 #include <cassert>
+#include <iostream>
 
 #include "vector.h"
 #include "matrix2.h"
@@ -15,12 +16,31 @@ int main()
 {
 	Vector2<float> a{0.5f, 1.0f};
 	Matrix2x2<float> matA{ Vector2<float>{1.0f, 0.0f}, Vector2<float>{0.0f, 1.0f} };
+	Matrix2x2<float> matB{ Vector2<float>{1.0f, 4.0f}, Vector2<float>{-8.0f, 0.5f} };
+	Matrix2x2<float> matB_list{ 1.0f, 4.0f, -8.0f, 0.5f };
+	std::cerr << a << std::endl;
+	std::cerr << matA << std::endl;
+	CHECK_EQ(matB, matB_list);
+	Matrix2x2<float> matB_transposed{ 1.0 };
 	Matrix2x2<float> identity = Matrix2x2<float>::Identity();
+	CHECK(!identity.IsZero(), "The identity matrix isn't a zero matrix.");
+	CHECK(!identity.IsSingular(), "The identity matrix isn't singular.");
+	CHECK_EQ(matA * identity, matA);
+	CHECK_EQ(identity * matA, matA);
+	std::cerr << (matB * identity) << "\n" << matB << std::endl;
+	CHECK_EQ(matB * identity, matB);
+	CHECK_EQ(identity * matB, matB);
+	Matrix2x2<float> identity_transposed{Matrix2x2<float>::Identity()};
+	CHECK_EQ(identity, identity_transposed);
+	CHECK_EQ(identity.Inverse(), identity_transposed);
 	CHECK_EQ(matA, identity);
 	CHECK_EQF(matA.GetElement(0, 0), 1.0f);
 	CHECK_EQF(matA.GetElement(1, 0), 0.0f);
 	CHECK_EQF(matA.GetElement(0, 1), 0.0f);
 	CHECK_EQF(matA.GetElement(1, 1), 1.0f);
 	CHECK_EQ(matA * a, a);
+	Matrix2x2<float> zero = Matrix2x2<float>::Zero();
+	CHECK(zero.IsZero(), "The zero matrix should have IsZero() == true.");
+	CHECK(zero.IsSingular(), "The zero matrix is singular.")
 	return EXIT_SUCCESS;
 }
