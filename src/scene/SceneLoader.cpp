@@ -6,7 +6,8 @@
 
 #include <vector>
 
-#include "SceneLoader.h"
+#include "scene/SceneLoader.h"
+#include "shapes/Triangle.h"
 
 using namespace PT;
 
@@ -50,19 +51,20 @@ std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiScene* scene, 
         return nullptr;
     }
 
+
     std::string name = SceneNode::DEFAULT_NODE_NAME;
     if (node->mName.length > 0)
     {
         name = node->mName.C_Str();
     }
 
-
     std::shared_ptr<SceneNode> scene_node = std::make_shared<SceneNode>(name, nullptr, parent);
 
     std::shared_ptr<Shape> shape = nullptr;
+
     if (node->mNumMeshes > 0)
     {
-        std::vector<Shape> meshes{};
+        std::vector<std::shared_ptr<Shape>> meshes{};
         meshes.resize(node->mNumMeshes);
         for (unsigned int i = 0; i < node->mNumMeshes; i++)
         {
@@ -75,12 +77,13 @@ std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiScene* scene, 
         shape = std::make_shared<CompoundShape>(meshes);
     }
     
+    scene_node->shape = shape;
 
     std::vector<std::shared_ptr<SceneNode>> children{};
     children.resize(node->mNumChildren);
     for (unsigned int i = 0; i < node->mNumChildren; i++)
     {
-        children[i] = LoadSceneNode(scene, node->mChildren[i], scene_node);
+        children[i] = std::move(LoadSceneNode(scene, node->mChildren[i], scene_node));
     }
 
     scene_node->children = children;
@@ -88,12 +91,28 @@ std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiScene* scene, 
     return scene_node;
 }
 
-CompoundShape SceneLoader::LoadMesh(const aiMesh* mesh)
+std::shared_ptr<CompoundShape> SceneLoader::LoadMesh(const aiMesh* mesh)
 {
+    CHECK((mesh->mPrimitiveTypes & aiPrimitiveType::aiPrimitiveType_TRIANGLE) != 0, "The mesh should only contain triangle primitives.");
+    std::vector<std::shared_ptr<Shape>> triangles{};
+    triangles.resize(mesh->mNumFaces);
     for (unsigned int i = 0; i < mesh->mNumFaces; i++)
     {
         aiFace face = mesh->mFaces[i];
         CHECK(face.mNumIndices == 3, "The face should be a triangle.");
+        unsigned int index0 = face.mIndices[0];
+        CHECK(index0 < mesh->mNumVertices, "The vertex index for vertex 0 should be < mNumVertices.");
+        unsigned int index1 = face.mIndices[1];
+        CHECK(index1 < mesh->mNumVertices, "The vertex index for vertex 1 should be < mNumVertices.");
+        unsigned int index2 = face.mIndices[2];
+        CHECK(index2 < mesh->mNumVertices, "The vertex index for vertex 2 should be < mNumVertices.");
+
+        aiVector3D vertex0 = mesh->mVertices[index0];
+        aiVector3D vertex1 = mesh->mVertices[index1];
+        aiVector3D vertex2 = mesh->mVertices[index2];
+
+        // Computes normal from cross product of edge vectors
+        triangles[i] = std::move(std::make_shared<Triangle>(Vector3<Real>{vertex0.x, vertex0.y, vertex0.z}, Vector3<Real>{vertex1.x, vertex1.y, vertex1.z}, Vector3<Real>{vertex2.x, vertex2.y, vertex2.z}));
     }
-    return CompoundShape{ {} };
+    return std::make_shared<CompoundShape>(triangles);
 }

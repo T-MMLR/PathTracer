@@ -11,6 +11,7 @@
 #include "scene/Scene.h"
 #include "scene/SceneNode.h"
 #include "shapes/CompoundShape.h"
+#include "shapes/Triangle.h"
 
 #include "check.h"
 
@@ -24,7 +25,14 @@ namespace PT
 	public:
 		SceneLoader() = default;
 		std::shared_ptr<Scene> LoadScene(const char* path);
-		CompoundShape LoadMesh(const aiMesh* mesh);
+		/// <summary>
+		/// Loads a mesh comprised of triangles from an aiMesh instance.
+		/// This method checks that the mesh only contains triangles primitives.
+		/// The face normals are computed automatically using the cross product of the edge vectors.
+		/// </summary>
+		/// <param name="mesh">The mesh to convert.</param>
+		/// <returns>A shared_ptr to a CompoundShape instance, containing all triangle faces.</returns>
+		std::shared_ptr<CompoundShape> LoadMesh(const aiMesh* mesh);
 	private:
 		std::shared_ptr<SceneNode> LoadSceneNode(const aiScene* scene, const aiNode* node, std::shared_ptr<SceneNode> parent=nullptr);
 	};

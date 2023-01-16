@@ -386,7 +386,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
 
     ImportModel(R"(C:\Users\timgo\Desktop\Cours Master\S2\Memoire\PathTracer\data\TestAnimCamera.fbx)");
     SceneLoader loader{};
-    std::shared_ptr<Scene> scene = loader.LoadScene(R"(C:\Users\timgo\Desktop\Cours Master\S2\Memoire\PathTracer\data\TestAnimCamera.fbx)");
+    std::shared_ptr<Scene> scene = loader.LoadScene(R"(C:\Users\timgo\Desktop\Cours Master\S2\Memoire\PathTracer\data\TestTriangleMeshAndCamera.fbx)");
     OutputDebugString("Loaded scene.\n");
     if (scene == nullptr)
     {

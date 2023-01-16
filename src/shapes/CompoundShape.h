@@ -1,5 +1,5 @@
-#ifndef PT_TRIANGLE_H
-#define PT_TRIANGLE_H
+#ifndef PT_COMPOUND_SHAPE_H
+#define PT_COMPOUND_SHAPE_H
 
 #pragma once
 
@@ -14,13 +14,14 @@ namespace PT
 	class CompoundShape : public Shape
 	{
 	public:
-		CompoundShape(std::vector<Shape> shapes) : shapes{ std::move(shapes) } {};
+		CompoundShape(std::vector<std::shared_ptr<Shape>> shapes) : shapes{ std::move(shapes) } {};
 
 		~CompoundShape() override = default;
 
 		bool Intersects(const Ray<Real>& ray) override;
+		std::ostream& Print(std::ostream& os, const Shape& s) const override;
 	private:
-		std::vector<Shape> shapes;
+		std::vector<std::shared_ptr<Shape>> shapes;
 	};
 } // namespace PT
 

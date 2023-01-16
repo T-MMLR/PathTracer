@@ -54,7 +54,17 @@ Real PT::SceneNode::GetUniformScale() const
 
 std::ostream& PT::operator<<(std::ostream& os, const SceneNode& m)
 {
-	os << "Node : " << m.GetName() << " (" << m.GetNumChildren() << " child node(s)) {\n";
+	os << "Node : " << m.GetName() << "\n";
+
+	if (m.HasShape())
+	{
+		os << *m.GetShape() << "\n";
+	}
+	else
+	{
+		os << "No shape.\n";
+	}
+	os << " (" << m.GetNumChildren() << " child node(s)) {\n";
 	for (unsigned int i = 0; i < m.GetNumChildren(); i++)
 	{
 		os << *m.GetChild(i) << "\n";
