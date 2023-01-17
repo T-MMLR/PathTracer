@@ -2,16 +2,17 @@
 
 using namespace PT;
 
-bool CompoundShape::Intersects(const SceneNode& holderNode, const Ray<float>& ray) const
+RayHit CompoundShape::Intersects(const SceneNode& holderNode, const Ray<float>& ray) const
 {
 	for (std::shared_ptr<Shape> shape : shapes)
 	{
-		if (shape->Intersects(holderNode, ray))
+		RayHit hit = shape->Intersects(holderNode, ray);
+		if (hit)
 		{
-			return true;
+			return hit;
 		}
 	}
-	return false;
+	return RayHit::NoHit();
 }
 
 std::ostream& PT::CompoundShape::Print(std::ostream& os, const Shape& s) const

@@ -44,6 +44,11 @@ namespace PT
 			return static_cast<T>(std::sqrt(SqrLength()));
 		}
 
+		constexpr bool IsNormalized() const
+		{
+			return SqrLength() == 1;
+		}
+
 		constexpr bool IsZero() const
 		{
 			return x == 0 && y == 0;
@@ -272,6 +277,11 @@ namespace PT
 			// std::sqrt is overloaded, it chooses the appropriate type : float, double or long double.
 			// TODO : maybe remove enable_if, as the cast can solve the issue (it is necessary in case where an integral type is used).
 			return static_cast<T>(std::sqrt(SqrLength()));
+		}
+
+		constexpr bool IsNormalized() const
+		{
+			return SqrLength() == 1;
 		}
 
 		constexpr bool IsZero() const
@@ -527,6 +537,11 @@ namespace PT
 			// std::sqrt is overloaded, it chooses the appropriate type : float, double or long double.
 			// TODO : maybe remove enable_if, as the cast can solve the issue (it is necessary in case where an integral type is used).
 			return static_cast<T>(std::sqrt(SqrLength()));
+		}
+
+		constexpr bool IsNormalized() const
+		{
+			return SqrLength() == 1;
 		}
 
 		constexpr bool IsZero() const

@@ -19,7 +19,7 @@ namespace PT
 
 		~CompoundShape() override = default;
 
-		bool Intersects(const SceneNode& holderNode, const Ray<float>& ray) const override;
+		[[nodiscard]] RayHit Intersects(const SceneNode& holderNode, const Ray<float>& ray) const override;
 		std::ostream& Print(std::ostream& os, const Shape& s) const override;
 
 	private:

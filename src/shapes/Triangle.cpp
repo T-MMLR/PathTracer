@@ -3,9 +3,9 @@
 using namespace PT;
 
 
-bool Triangle::Intersects(const SceneNode& holderNode, const Ray<float>& ray) const
+RayHit Triangle::Intersects(const SceneNode& holderNode, const Ray<float>& ray) const
 {
-	return false;
+	return RayHit::NoHit();
 }
 
 std::ostream& PT::Triangle::Print(std::ostream& os, const Shape& s) const

@@ -57,9 +57,7 @@ std::shared_ptr<Scene> PT::SceneLoader::LoadScene(const char* path) const
         
         for (unsigned int i = 0; i < assimp_scene->mNumCameras; i++)
         {
-            OutputDebugString("BEFORE");
             aiCamera *camera = assimp_scene->mCameras[i];
-            std::cout << camera->mName.C_Str() << std::endl;
             cameras.push_back(LoadCamera(camera, root_node));
         }
     }

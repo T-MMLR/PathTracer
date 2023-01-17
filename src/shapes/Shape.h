@@ -17,8 +17,8 @@ namespace PT
 	public:
 		Shape() = default;
 		virtual ~Shape() = default;
-		
-		virtual bool Intersects(const SceneNode& holderNode, const Ray<Real>& ray) const = 0;
+
+		[[nodiscard]] virtual RayHit Intersects(const SceneNode& holderNode, const Ray<Real>& ray) const = 0;
 		virtual std::ostream& Print(std::ostream& os, const Shape& s) const = 0;
 
 		friend std::ostream& operator<<(std::ostream& os, const Shape& s);
