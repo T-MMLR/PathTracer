@@ -13,24 +13,24 @@
 namespace PT
 {
 	// Only allow arithmetic types for T : integral types (including bool) and floating point types. Needs a dummy type (bool) + value (true) so that it compiles.
-	// If is_arithmetic is false, no type will be generated (no "bool"), leading in a specialization error, making the class unuseable for the type.
+	// If is_arithmetic is false, no type will be generated (no "bool"), leading in a specialization error, making the class unusable for the type.
 	template <typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
 	class Matrix2x2
 	{
 	public:
-		explicit Matrix2x2() : m00{ 0 }, m01{ 0 }, m10{ 0 }, m11{ 0 } {};
-		explicit Matrix2x2(T s) : m00{ s }, m01{ s }, m10{ s }, m11{ s } {};
-		Matrix2x2(T m00, T m10, T m01, T m11) : m00{ m00 }, m01{ m01 }, m10{ m10 }, m11{ m11 } {};
-		Matrix2x2(const Vector2<T>& columnA, const Vector2<T>& columnB) : m00{ columnA.GetX() }, m01{ columnB.GetX() }, m10{ columnA.GetY() }, m11{ columnB.GetY() } {};
+		explicit Matrix2x2() : m00{ 0 }, m01{ 0 }, m10{ 0 }, m11{ 0 } {}
+		explicit Matrix2x2(T s) : m00{ s }, m01{ s }, m10{ s }, m11{ s } {}
+		explicit Matrix2x2(T m00, T m10, T m01, T m11) : m00{ m00 }, m01{ m01 }, m10{ m10 }, m11{ m11 } {}
+		explicit Matrix2x2(const Vector2<T>& columnA, const Vector2<T>& columnB) : m00{ columnA.GetX() }, m01{ columnB.GetX() }, m10{ columnA.GetY() }, m11{ columnB.GetY() } {}
 		// Copy constructor
-		Matrix2x2(const Matrix2x2<T>& m) : m00{ m.m00 }, m01{ m.m01 }, m10{ m.m10 }, m11{ m.m11 } {};
+		Matrix2x2(const Matrix2x2<T>& m) : m00{ m.m00 }, m01{ m.m01 }, m10{ m.m10 }, m11{ m.m11 } {}
 		// Move constructor, the parameter must be non-const since it steals the memory of the other object.
 		Matrix2x2(Matrix2x2<T>&& v) : m00{ v.m00 }, m01{ v.m01 }, m10{ v.m10 }, m11{ v.m11 } {
 			v.m00 = 0;
 			v.m01 = 0;
 			v.m10 = 0;
 			v.m11 = 0;
-		};
+		}
 
 		constexpr bool IsZero() const
 		{
@@ -112,12 +112,12 @@ namespace PT
 			}
 		}
 
-		constexpr Vector2<T> GetDiagonal() const
+		[[nodiscard]] constexpr Vector2<T> GetDiagonal() const
 		{
 			return Vector2<T> {m00, m11};
 		}
 
-		constexpr Matrix2x2<T>& operator=(const Matrix2x2<T>& v)
+		constexpr Matrix2x2<T>& operator=(const Matrix2x2<T>& m)
 		{
 			m00 = m.m00;
 			m01 = m.m01;
@@ -143,7 +143,7 @@ namespace PT
 			return m00 == m.m00 && m01 == m.m01 && m10 == m.m10 && m11 == m.m11;
 		}
 
-		// Operator != is implicitely generated from operator ==.
+		// Operator != is implicitly generated from operator ==.
 
 
 

@@ -3,23 +3,25 @@
 
 #pragma once
 
+#include <utility>
 #include <vector>
 
+#include "Shape.h"
 #include "ray.h"
 
-#include "shapes/Shape.h"
 
 namespace PT
 {
 	class CompoundShape : public Shape
 	{
 	public:
-		CompoundShape(std::vector<std::shared_ptr<Shape>> shapes) : shapes{ std::move(shapes) } {};
+		explicit CompoundShape(std::vector<std::shared_ptr<Shape>> shapes) : shapes{ std::move(shapes) } {}
 
 		~CompoundShape() override = default;
 
-		bool Intersects(const Ray<Real>& ray) override;
+		bool Intersects(const SceneNode& holderNode, const Ray<float>& ray) const override;
 		std::ostream& Print(std::ostream& os, const Shape& s) const override;
+
 	private:
 		std::vector<std::shared_ptr<Shape>> shapes;
 	};

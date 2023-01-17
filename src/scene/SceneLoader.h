@@ -10,7 +10,8 @@
 
 #include "scene/Scene.h"
 #include "scene/SceneNode.h"
-#include "shapes/CompoundShape.h"
+#include "CompoundShape.h"
+#include "math/matrix4.h"
 #include "shapes/Triangle.h"
 
 #include "check.h"
@@ -19,6 +20,8 @@ namespace PT
 {
 	class SceneNode;
 	class Scene;
+	class CompoundShape;
+	class Shape;
 
 	class SceneLoader
 	{
@@ -35,6 +38,7 @@ namespace PT
 		std::shared_ptr<CompoundShape> LoadMesh(const aiMesh* mesh);
 	private:
 		std::shared_ptr<SceneNode> LoadSceneNode(const aiScene* scene, const aiNode* node, std::shared_ptr<SceneNode> parent=nullptr);
+		Matrix4x4<Real> ConvertAssimpMatrix(const aiMatrix4x4& matrix);
 	};
 } // namespace PT
 

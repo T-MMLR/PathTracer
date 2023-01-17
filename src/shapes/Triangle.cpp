@@ -2,7 +2,8 @@
 
 using namespace PT;
 
-bool PT::Triangle::Intersects(const Ray<Real>& ray)
+
+bool Triangle::Intersects(const SceneNode& holderNode, const Ray<float>& ray) const
 {
 	return false;
 }

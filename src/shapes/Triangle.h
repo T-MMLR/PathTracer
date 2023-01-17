@@ -33,8 +33,9 @@ namespace PT
 
 		~Triangle() override = default;
 
-		bool Intersects(const Ray<Real>& ray) override;
+		bool Intersects(const SceneNode& holderNode, const Ray<float>& ray) const override;
 		std::ostream& Print(std::ostream& os, const Shape& s) const override;
+
 	private:
 		Vector3<Real> p0;
 		Vector3<Real> p1;

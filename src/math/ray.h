@@ -12,8 +12,8 @@
 namespace PT
 {
 	// Only allow arithmetic types for T : integral types (including bool) and floating point types. Needs a dummy type (bool) + value (true) so that it compiles.
-	// If is_arithmetic is false, no type will be generated (no "bool"), leading in a specialization error, making the class unuseable for the type.
-	template <typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
+	// If is_arithmetic is false, no type will be generated (no "bool"), leading in a specialization error, making the class unusable for the type.
+	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
 	class Ray
 	{
 	public:

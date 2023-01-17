@@ -13,15 +13,15 @@
 namespace PT
 {
 	// Only allow arithmetic types for T : integral types (including bool) and floating point types. Needs a dummy type (bool) + value (true) so that it compiles.
-	// If is_arithmetic is false, no type will be generated (no "bool"), leading in a specialization error, making the class unuseable for the type.
+	// If is_arithmetic is false, no type will be generated (no "bool"), leading in a specialization error, making the class unusable for the type.
 	template <typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
 	class Matrix3x3
 	{
 	public:
 		explicit Matrix3x3() : m00{ 0 }, m01{ 0 }, m02{ 0 }, m10{ 0 }, m11{ 0 }, m12{ 0 }, m20{ 0 }, m21{ 0 }, m22{ 0 } {};
 		explicit Matrix3x3(T s) : m00{ s }, m01{ s }, m02{ s }, m10{ s }, m11{ s }, m12{ s }, m20{ s }, m21{ s }, m22{ s } {};
-		Matrix3x3(T m00, T m10, T m20, T m01, T m11, T m21, T m02, T m12, T m22) : m00{ m00 }, m01{ m01 }, m02{ m02 }, m10{ m10 }, m11{ m11 }, m12{ m12 }, m20{ m20 }, m21{ m21 }, m22{ m22 } {};
-		Matrix3x3(const Vector3<T>& columnA, const Vector3<T>& columnB, const Vector3<T>& columnC) : m00{ columnA.GetX() }, m01{ columnB.GetX() }, m02{ columnC.GetX() }, m10{ columnA.GetY() }, m11{ columnB.GetY() }, m12{ columnC.GetY() }, m20{ columnA.GetZ() }, m21{ columnB.GetZ() }, m22{ columnC.GetZ() } {};
+		explicit Matrix3x3(T m00, T m10, T m20, T m01, T m11, T m21, T m02, T m12, T m22) : m00{ m00 }, m01{ m01 }, m02{ m02 }, m10{ m10 }, m11{ m11 }, m12{ m12 }, m20{ m20 }, m21{ m21 }, m22{ m22 } {};
+		explicit Matrix3x3(const Vector3<T>& columnA, const Vector3<T>& columnB, const Vector3<T>& columnC) : m00{ columnA.GetX() }, m01{ columnB.GetX() }, m02{ columnC.GetX() }, m10{ columnA.GetY() }, m11{ columnB.GetY() }, m12{ columnC.GetY() }, m20{ columnA.GetZ() }, m21{ columnB.GetZ() }, m22{ columnC.GetZ() } {};
 		// Copy constructor
 		Matrix3x3(const Matrix3x3<T>& m) : m00{ m.m00 }, m01{ m.m01 }, m02{ m.m02 }, m10{ m.m10 }, m11{ m.m11 }, m12{ m.m12 }, m20{ m.m20 }, m21{ m.m21 }, m22{ m.m22 } {};
 		// Move constructor, the parameter must be non-const since it steals the memory of the other object.
@@ -162,7 +162,7 @@ namespace PT
 			}
 		}
 
-		constexpr Vector3<T> GetDiagonal() const
+		[[nodiscard]] constexpr Vector3<T> GetDiagonal() const
 		{
 			return Vector3<T> {m00, m11, m22};
 		}
@@ -198,7 +198,7 @@ namespace PT
 			return m00 == m.m00 && m01 == m.m01 && m02 == m.m02 && m10 == m.m10 && m11 == m.m11 && m12 == m.m12 && m20 == m.m20 && m21 == m.m21 && m22 == m.m22;
 		}
 
-		// Operator != is implicitely generated from operator ==.
+		// Operator != is implicitly generated from operator ==.
 
 
 
@@ -251,7 +251,7 @@ namespace PT
 
 		constexpr Vector3<T> operator*(const Vector3<T>& v) const
 		{
-			return Vector3<T> {m00 * v.GetX() + m01 * v.GetY() + m02 * v.GetZ(), m10 * v.GetX() + m11 * v.GetY() + m12 * v.GetZ(), m10 * v.GetX() + m11 * v.GetY() + m12 * v.GetZ(), m20 * v.GetX() + m21 * v.GetY() + m22 * v.GetZ()};
+			return Vector3<T> {m00 * v.GetX() + m01 * v.GetY() + m02 * v.GetZ(), m10 * v.GetX() + m11 * v.GetY() + m12 * v.GetZ(), m20 * v.GetX() + m21 * v.GetY() + m22 * v.GetZ()};
 		}
 
 		constexpr Matrix3x3<T> operator/(T s) const

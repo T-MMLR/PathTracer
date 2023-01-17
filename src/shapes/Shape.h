@@ -5,20 +5,20 @@
 
 #include <iostream>
 
-#include "ray.h"
-
 #include "PathTracer.h"
+#include "ray.h"
 
 namespace PT
 {
+	class SceneNode;
+
 	class Shape
 	{
 	public:
 		Shape() = default;
-		virtual ~Shape() {};
-
-		// TODO : add const
-		virtual bool Intersects(const Ray<Real>& ray) = 0;
+		virtual ~Shape() = default;
+		
+		virtual bool Intersects(const SceneNode& holderNode, const Ray<Real>& ray) const = 0;
 		virtual std::ostream& Print(std::ostream& os, const Shape& s) const = 0;
 
 		friend std::ostream& operator<<(std::ostream& os, const Shape& s);

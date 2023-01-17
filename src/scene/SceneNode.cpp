@@ -38,23 +38,45 @@ size_t PT::SceneNode::GetNumChildren() const
 
 std::shared_ptr<SceneNode> PT::SceneNode::GetChild(size_t index) const
 {
-	CHECK(index >= 0 && index < GetNumChildren(), "The child index should be between 0 (inclusive) and GetNumChildren() (exclusive).");
+	CHECK(index < GetNumChildren(), "The child index should be between 0 (inclusive) and GetNumChildren() (exclusive).");
 	return children[index];
 }
 
-const Vector3<Real>& PT::SceneNode::GetTranslation() const
+Matrix4x4<float> SceneNode::GetLocalTransform() const
 {
-	return translation;
+	return localTransform;
 }
 
-Real PT::SceneNode::GetUniformScale() const
+Matrix4x4<float> SceneNode::GetGlobalTransform() const
 {
-	return uniformScale;
+	return globalTransform;
+}
+
+void SceneNode::UpdateGlobalTransformDownwards()
+{
+	if (IsRootNode())
+	{
+		globalTransform = localTransform;
+	}
+	else
+	{
+		globalTransform = parent->GetGlobalTransform() * localTransform;
+	}
+
+	if (!IsLeafNode())
+	{
+		for (const std::shared_ptr<SceneNode>& child : children)
+		{
+			child->UpdateGlobalTransformDownwards();
+		}
+	}
 }
 
 std::ostream& PT::operator<<(std::ostream& os, const SceneNode& m)
 {
 	os << "Node : " << m.GetName() << "\n";
+	os << "LocalTransform : " << m.GetLocalTransform() << "\n";
+	os << "GlobalTransform : " << m.GetGlobalTransform() << "\n";
 
 	if (m.HasShape())
 	{
@@ -64,7 +86,7 @@ std::ostream& PT::operator<<(std::ostream& os, const SceneNode& m)
 	{
 		os << "No shape.\n";
 	}
-	os << " (" << m.GetNumChildren() << " child node(s)) {\n";
+	os << "(" << m.GetNumChildren() << " child node(s)) {\n";
 	for (unsigned int i = 0; i < m.GetNumChildren(); i++)
 	{
 		os << *m.GetChild(i) << "\n";

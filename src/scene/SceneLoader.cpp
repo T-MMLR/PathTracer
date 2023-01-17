@@ -40,7 +40,12 @@ std::shared_ptr<Scene> PT::SceneLoader::LoadScene(const char* path)
         }
     }
 
-    std::shared_ptr<Scene> scene = std::make_shared<Scene>(name, LoadSceneNode(assimp_scene, assimp_scene->mRootNode));
+    std::shared_ptr<SceneNode> root_node = LoadSceneNode(assimp_scene, assimp_scene->mRootNode);
+    if (root_node != nullptr)
+    {
+        root_node->UpdateGlobalTransformDownwards();
+    }
+    std::shared_ptr<Scene> scene = std::make_shared<Scene>(name, root_node);
 	return scene;
 }
 
@@ -58,7 +63,7 @@ std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiScene* scene, 
         name = node->mName.C_Str();
     }
 
-    std::shared_ptr<SceneNode> scene_node = std::make_shared<SceneNode>(name, nullptr, parent);
+    std::shared_ptr<SceneNode> scene_node = std::make_shared<SceneNode>(name, nullptr, ConvertAssimpMatrix(node->mTransformation), parent);
 
     std::shared_ptr<Shape> shape = nullptr;
 
@@ -68,10 +73,10 @@ std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiScene* scene, 
         meshes.resize(node->mNumMeshes);
         for (unsigned int i = 0; i < node->mNumMeshes; i++)
         {
-            unsigned int mesh_index = node->mMeshes[i];
+            const unsigned int mesh_index = node->mMeshes[i];
             CHECK(mesh_index < scene->mNumMeshes, "Invalid mesh index.");
-            aiMesh* mesh = scene->mMeshes[mesh_index];
-            meshes[i] = std::move(LoadMesh(mesh));
+            const aiMesh* const mesh = scene->mMeshes[mesh_index];
+            meshes[i] = LoadMesh(mesh);
         }
 
         shape = std::make_shared<CompoundShape>(meshes);
@@ -83,12 +88,22 @@ std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiScene* scene, 
     children.resize(node->mNumChildren);
     for (unsigned int i = 0; i < node->mNumChildren; i++)
     {
-        children[i] = std::move(LoadSceneNode(scene, node->mChildren[i], scene_node));
+        children[i] = LoadSceneNode(scene, node->mChildren[i], scene_node);
     }
 
     scene_node->children = children;
 
     return scene_node;
+}
+
+Matrix4x4<Real> SceneLoader::ConvertAssimpMatrix(const aiMatrix4x4& matrix)
+{
+    return Matrix4x4<Real>{
+        {matrix.a1, matrix.b1, matrix.c1, matrix.d1}, // First column
+        {matrix.a2, matrix.b2, matrix.c2, matrix.d2}, // Second column
+        {matrix.a3, matrix.b3, matrix.c3, matrix.d3}, // Third column
+        {matrix.a4, matrix.b4, matrix.c4, matrix.d4}, // Fourth column
+    };
 }
 
 std::shared_ptr<CompoundShape> SceneLoader::LoadMesh(const aiMesh* mesh)
@@ -112,7 +127,7 @@ std::shared_ptr<CompoundShape> SceneLoader::LoadMesh(const aiMesh* mesh)
         aiVector3D vertex2 = mesh->mVertices[index2];
 
         // Computes normal from cross product of edge vectors
-        triangles[i] = std::move(std::make_shared<Triangle>(Vector3<Real>{vertex0.x, vertex0.y, vertex0.z}, Vector3<Real>{vertex1.x, vertex1.y, vertex1.z}, Vector3<Real>{vertex2.x, vertex2.y, vertex2.z}));
+        triangles[i] = std::make_shared<Triangle>(Vector3<Real>{vertex0.x, vertex0.y, vertex0.z}, Vector3<Real>{vertex1.x, vertex1.y, vertex1.z}, Vector3<Real>{vertex2.x, vertex2.y, vertex2.z});
     }
     return std::make_shared<CompoundShape>(triangles);
 }

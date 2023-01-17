@@ -2,11 +2,11 @@
 
 using namespace PT;
 
-bool PT::CompoundShape::Intersects(const Ray<Real>& ray)
+bool CompoundShape::Intersects(const SceneNode& holderNode, const Ray<float>& ray) const
 {
 	for (std::shared_ptr<Shape> shape : shapes)
 	{
-		if (shape->Intersects(ray))
+		if (shape->Intersects(holderNode, ray))
 		{
 			return true;
 		}
