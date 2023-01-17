@@ -6,7 +6,8 @@
 #include <string> // std::string
 #include <vector>
 
-#include "SceneNode.h"
+#include "scene/SceneNode.h"
+#include "camera/Camera.h"
 
 namespace PT
 {
@@ -15,10 +16,19 @@ namespace PT
 	class Scene
 	{
 	public:
-		Scene(const std::string& name, std::shared_ptr<SceneNode> rootNode) : name{ name }, rootNode{ rootNode } {};
+		Scene(std::string name, std::shared_ptr<SceneNode> rootNode, std::vector<Camera> cameras, size_t mainCameraIndex=0) : name{std::move(name)}, rootNode{std::move(rootNode)}, cameras{
+			std::move(cameras)
+		}, mainCameraIndex{ 0 }
+		{
+			CHECK(this->cameras.empty() || mainCameraIndex < this->cameras.size(), "The main camera index should be < cameras.size() if cameras is not empty.");
+		}
 
-		std::shared_ptr<SceneNode> GetRootNode() const;
-		std::string GetName() const;
+		[[nodiscard]] std::shared_ptr<SceneNode> GetRootNode() const;
+		[[nodiscard]] std::string GetName() const;
+		size_t GetNumCameras() const;
+		const Camera& GetCamera(size_t index) const;
+		size_t GetMainCameraIndex() const;
+		bool HasCameras() const;
 
 		static const std::string DEFAULT_SCENE_NAME;
 
@@ -26,6 +36,8 @@ namespace PT
 	private:
 		std::string name;
 		std::shared_ptr<SceneNode> rootNode;
+		std::vector<Camera> cameras;
+		size_t mainCameraIndex;
 	};
 } // namespace PT
 

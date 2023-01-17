@@ -11,7 +11,7 @@
 
 using namespace PT;
 
-std::shared_ptr<Scene> PT::SceneLoader::LoadScene(const char* path)
+std::shared_ptr<Scene> PT::SceneLoader::LoadScene(const char* path) const
 {
     Assimp::Importer importer;
     // And have it read the given file with some example postprocessing
@@ -45,11 +45,30 @@ std::shared_ptr<Scene> PT::SceneLoader::LoadScene(const char* path)
     {
         root_node->UpdateGlobalTransformDownwards();
     }
-    std::shared_ptr<Scene> scene = std::make_shared<Scene>(name, root_node);
+
+
+    std::vector<Camera> cameras{};
+    if (!assimp_scene->HasCameras() || root_node == nullptr)
+    {
+        // TODO : generate default camera
+    }
+    else
+    {
+        
+        for (unsigned int i = 0; i < assimp_scene->mNumCameras; i++)
+        {
+            OutputDebugString("BEFORE");
+            aiCamera *camera = assimp_scene->mCameras[i];
+            std::cout << camera->mName.C_Str() << std::endl;
+            cameras.push_back(LoadCamera(camera, root_node));
+        }
+    }
+
+    std::shared_ptr<Scene> scene = std::make_shared<Scene>(name, root_node, cameras);
 	return scene;
 }
 
-std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiScene* scene, const aiNode* node, std::shared_ptr<SceneNode> parent)
+std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiScene* scene, const aiNode* node, std::shared_ptr<SceneNode> parent) const
 {
     if (node == nullptr)
     {
@@ -96,7 +115,17 @@ std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiScene* scene, 
     return scene_node;
 }
 
-Matrix4x4<Real> SceneLoader::ConvertAssimpMatrix(const aiMatrix4x4& matrix)
+Camera SceneLoader::LoadCamera(const aiCamera* camera, const std::shared_ptr<SceneNode>& rootNode) const
+{
+    std::string camera_node_name = camera->mName.C_Str();
+    std::shared_ptr<SceneNode> camera_node = rootNode->FindNodeByName(camera_node_name);
+    CHECK(camera_node != nullptr, "Missing node in scene graph corresponding to camera name.");
+    aiMatrix4x4 camera_matrix;
+    camera->GetCameraMatrix(camera_matrix);
+    return Camera{ camera_node, ConvertAssimpMatrix(camera_matrix) };
+}
+
+Matrix4x4<Real> SceneLoader::ConvertAssimpMatrix(const aiMatrix4x4& matrix) const
 {
     return Matrix4x4<Real>{
         {matrix.a1, matrix.b1, matrix.c1, matrix.d1}, // First column
@@ -106,7 +135,7 @@ Matrix4x4<Real> SceneLoader::ConvertAssimpMatrix(const aiMatrix4x4& matrix)
     };
 }
 
-std::shared_ptr<CompoundShape> SceneLoader::LoadMesh(const aiMesh* mesh)
+std::shared_ptr<CompoundShape> SceneLoader::LoadMesh(const aiMesh* mesh) const
 {
     CHECK((mesh->mPrimitiveTypes & aiPrimitiveType::aiPrimitiveType_TRIANGLE) != 0, "The mesh should only contain triangle primitives.");
     std::vector<std::shared_ptr<Shape>> triangles{};

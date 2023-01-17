@@ -21,7 +21,7 @@ Checks that the condition is true. If it isn't, prints the condition and the mes
 			std::cerr << "[CHECK FAILED] " << __FILE__ << ":" << __LINE__ << " Condition " << STR(cond) << "'" << (msg) << "'." << std::endl; \
 			exit(EXIT_FAILURE); \
 		} \
-	} while (0);
+	} while (0)
 
 #endif
 

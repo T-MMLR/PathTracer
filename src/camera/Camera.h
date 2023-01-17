@@ -1,0 +1,33 @@
+#ifndef PT_CAMERA_H
+#define PT_CAMERA_H
+
+#pragma once
+
+#include <memory> // std::shared_ptr
+#include <string> // std::string
+#include <vector>
+#include <utility> // std::move
+
+#include "PathTracer.h"
+#include "math/matrix4.h"
+
+namespace PT
+{
+	class SceneNode;
+
+	class Camera
+	{
+	public:
+		explicit Camera(std::shared_ptr<SceneNode> node, Matrix4x4<Real> projectionMatrix) : node{std::move(node)}, projectionMatrix{
+			std::move(projectionMatrix)
+		} {}
+
+		std::shared_ptr<SceneNode> GetNode() const;
+		Matrix4x4<Real> GetProjectionMatrix() const;
+	private:
+		std::shared_ptr<SceneNode> node;
+		Matrix4x4<Real> projectionMatrix;
+	};
+} // namespace PT
+
+#endif

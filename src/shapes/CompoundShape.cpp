@@ -1,4 +1,4 @@
-#include "CompoundShape.h"
+#include "shapes/CompoundShape.h"
 
 using namespace PT;
 

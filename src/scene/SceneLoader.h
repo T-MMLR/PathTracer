@@ -12,6 +12,7 @@
 #include "scene/SceneNode.h"
 #include "CompoundShape.h"
 #include "math/matrix4.h"
+#include "camera/Camera.h"
 #include "shapes/Triangle.h"
 
 #include "check.h"
@@ -27,7 +28,7 @@ namespace PT
 	{
 	public:
 		SceneLoader() = default;
-		std::shared_ptr<Scene> LoadScene(const char* path);
+		std::shared_ptr<Scene> LoadScene(const char* path) const;
 		/// <summary>
 		/// Loads a mesh comprised of triangles from an aiMesh instance.
 		/// This method checks that the mesh only contains triangles primitives.
@@ -35,10 +36,11 @@ namespace PT
 		/// </summary>
 		/// <param name="mesh">The mesh to convert.</param>
 		/// <returns>A shared_ptr to a CompoundShape instance, containing all triangle faces.</returns>
-		std::shared_ptr<CompoundShape> LoadMesh(const aiMesh* mesh);
+		std::shared_ptr<CompoundShape> LoadMesh(const aiMesh* mesh) const;
 	private:
-		std::shared_ptr<SceneNode> LoadSceneNode(const aiScene* scene, const aiNode* node, std::shared_ptr<SceneNode> parent=nullptr);
-		Matrix4x4<Real> ConvertAssimpMatrix(const aiMatrix4x4& matrix);
+		std::shared_ptr<SceneNode> LoadSceneNode(const aiScene* scene, const aiNode* node, std::shared_ptr<SceneNode> parent=nullptr) const;
+		Camera LoadCamera(const aiCamera* camera, const std::shared_ptr<SceneNode>& rootNode) const;
+		Matrix4x4<Real> ConvertAssimpMatrix(const aiMatrix4x4& matrix) const;
 	};
 } // namespace PT
 

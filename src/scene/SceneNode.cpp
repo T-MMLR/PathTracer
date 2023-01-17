@@ -1,4 +1,4 @@
-#include "SceneNode.h"
+#include "scene/SceneNode.h"
 
 #include "check.h"
 
@@ -24,6 +24,26 @@ bool PT::SceneNode::HasShape() const
 std::string PT::SceneNode::GetName() const
 {
 	return name;
+}
+
+std::shared_ptr<SceneNode> SceneNode::FindNodeByName(const std::string& nodeName)
+{
+	if (GetName() == nodeName)
+	{
+		return shared_from_this();
+	}
+	else if (!IsLeafNode())
+	{
+		for (std::shared_ptr<SceneNode> child : children)
+		{
+			std::shared_ptr<SceneNode> node_in_child = child->FindNodeByName(nodeName);
+			if (node_in_child != nullptr)
+			{
+				return node_in_child;
+			}
+		}
+	}
+	return nullptr;
 }
 
 std::shared_ptr<Shape> PT::SceneNode::GetShape() const

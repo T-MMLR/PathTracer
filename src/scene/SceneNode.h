@@ -15,7 +15,7 @@
 
 namespace PT
 {
-	class SceneNode
+	class SceneNode : public std::enable_shared_from_this<SceneNode>
 	{
 	public:
 		SceneNode(std::string name, std::shared_ptr<Shape> shape, Matrix4x4<Real> localTransform = Matrix4x4<Real>::Identity(), std::shared_ptr<SceneNode> parent = nullptr, std::vector<std::shared_ptr<SceneNode>> children = {}) :
@@ -26,6 +26,7 @@ namespace PT
 		bool IsLeafNode() const;
 		bool HasShape() const;
 		[[nodiscard]] std::string GetName() const;
+		[[nodiscard]] std::shared_ptr<SceneNode> FindNodeByName(const std::string& nodeName);
 		[[nodiscard]] std::shared_ptr<Shape> GetShape() const;
 		size_t GetNumChildren() const;
 		[[nodiscard]] std::shared_ptr<SceneNode> GetChild(size_t index) const;
