@@ -22,8 +22,8 @@ namespace PT
 			std::move(projectionMatrix)
 		} {}
 
-		std::shared_ptr<SceneNode> GetNode() const;
-		Matrix4x4<Real> GetProjectionMatrix() const;
+		[[nodiscard]] std::shared_ptr<SceneNode> GetNode() const;
+		[[nodiscard]] Matrix4x4<Real> GetProjectionMatrix() const;
 	private:
 		std::shared_ptr<SceneNode> node;
 		Matrix4x4<Real> projectionMatrix;

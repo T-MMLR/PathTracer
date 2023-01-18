@@ -352,19 +352,21 @@ namespace PT
 
 		constexpr Vector4<T> operator*(const Vector4<T>& v) const
 		{
-			return Vector3<T> {m00* v.GetX() + m01 * v.GetY() + m02 * v.GetZ() + m03 * v.GetW(), m10* v.GetX() + m11 * v.GetY() + m12 * v.GetZ() + m13 * v.GetW(), m20* v.GetX() + m21 * v.GetY() + m22 * v.GetZ() + m23 * v.GetW(), m30 * v.GetX() + m31 * v.GetY() + m32 * v.GetZ() + m33 * v.GetW()};
+			return Vector4<T> {m00* v.GetX() + m01 * v.GetY() + m02 * v.GetZ() + m03 * v.GetW(), m10* v.GetX() + m11 * v.GetY() + m12 * v.GetZ() + m13 * v.GetW(), m20* v.GetX() + m21 * v.GetY() + m22 * v.GetZ() + m23 * v.GetW(), m30 * v.GetX() + m31 * v.GetY() + m32 * v.GetZ() + m33 * v.GetW()};
 		}
 
 		constexpr Vector3<T> Transform(const Vector3<T>& v, bool applyTranslation = true) const
 		{
+			Vector4<T> result;
 			if (applyTranslation)
 			{
-				return *this * Vector4<T>{v, 1};
+				result = *this * Vector4<T>{v, 1};
 			}
 			else
 			{
-				return *this * Vector4<T>{v, 0};
+				result = *this * Vector4<T>{v, 0};
 			}
+			return Vector3<T>{result.GetX(), result.GetY(), result.GetZ()};
 		}
 
 		constexpr Matrix4x4<T> operator/(T s) const

@@ -1,10 +1,106 @@
+#include <utility>
+
 #include "shapes/Triangle.h"
+
+#include "SceneNode.h"
 
 using namespace PT;
 
 
-RayHit Triangle::Intersects(const SceneNode& holderNode, const Ray<float>& ray) const
+RayHit Triangle::Intersects(SceneNode& holderNode, const Ray<float>& ray)
 {
+	/*
+	 * Möller-Trumbore algorithm
+	 * https://cadxfem.org/inf/Fast%20MinimumStorage%20RayTriangle%20Intersection.pdf
+	 * https://fr.wikipedia.org/wiki/Algorithme_d%27intersection_de_M%C3%B6ller%E2%80%93Trumbore
+	 *
+	 * A triangle is defined by three points in local node space : p0, p1, p2.
+	 *
+	 * First, we need to transform them to world space.
+	 *
+	 * Barycentric coordinates allow to express the position of any point P on the triangle with*
+	 * a triplet of real values (u, v, w), which verify u+v+w=1.
+	 *
+	 * P = u*p0 + v*p1 + w*p2
+	 *
+	 * We can express w as :
+	 *
+	 * w = 1 - u - v
+	 *
+	 * P becomes :
+	 *
+	 * P = p0 + u * p0p1 + v * p0p2 with u + v <= 1
+	 * P = p0 + u * (p1 - p0) + v * (p2 - p0)
+	 * P = p0 + u * p1 - u * p0 + v * p2 - v * p0
+	 * P = (1 - u - v) * p0 + u * p1 + v * p2
+	 *
+	 * All the coordinates u, v, w must be within [0 ; 1], otherwise the point will be outside the triangle.
+	 *
+	 *	Vector3<Real> non_normalized_normal = p0p1.Cross(p0p2);
+	 *	The cross product length is the area of the parallelogram (||p0p1||*||p0p2||*sin(angle(p0p1, p0p2))), the triangle area is half of the parallelogram area
+	 *	float triangle_area = non_normalized_normal.Length() / 2;
+	 *
+	 * The ray parametric equation is :
+	 *
+	 * P = O + t * D
+	 *
+	 * (O is the origin point and D is the normalized direction vector)
+	 *
+	 * We get :
+	 *
+	 * O + t * D = p0 + u * (p1 - p0) + v * (p2 - p0)
+	 *
+	 */
+
+	// TODO : transform points
+
+	Vector3<Real> p0_world = holderNode.GetGlobalTransform().Transform(p0);
+	Vector3<Real> p1_world = holderNode.GetGlobalTransform().Transform(p1);
+	Vector3<Real> p2_world = holderNode.GetGlobalTransform().Transform(p2);
+
+	// First edge
+	Vector3<Real> p0p1 = p1_world - p0_world;
+	// Second edge
+	Vector3<Real> p0p2 = p2_world - p0_world;
+
+	Vector3<Real> h = ray.GetNormalizedDirection().Cross(p0p2);
+	Real edge_dot_dir = p0p1.Dot(h);
+	// If the ray direction is parallel to the triangle, h is a normal vector, therefore dot(h, p0p1) is close to 0 (perpendicular)
+	if (std::abs(edge_dot_dir) < REAL_EPSILON)
+	{
+		return RayHit::NoHit();
+	}
+
+	// We know that edge_dot_dir is not zero
+	Real f = 1 / edge_dot_dir;
+
+	Vector3<Real> s = ray.GetOrigin() - p0_world;
+	Real u = f * s.Dot(h);
+	if (u < 0 || u > 1)
+	{
+		// Outside the triangle
+		return RayHit::NoHit();
+	}
+
+	Vector3<Real> q = s.Cross(p0p1);
+	Real v = f * ray.GetNormalizedDirection().Dot(q);
+	if (v < 0 || v > 1)
+	{
+		// Outside the triangle
+		return RayHit::NoHit();
+	}
+
+	Real tValue = f * p0p1.Dot(q);
+	if (tValue > REAL_EPSILON)
+	{
+		return RayHit{ tValue, ray(tValue), this->normal0, &holderNode, shared_from_this()};
+	}
+	else
+	{
+		// The triangle is on the opposite side if the ray, there is an intersection in -ray.GetNormalizedDirection()
+		return RayHit::NoHit();
+	}
+
 	return RayHit::NoHit();
 }
 

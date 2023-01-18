@@ -12,16 +12,17 @@
 #include <chrono>
 #include <windows.h>
 #include <wrl.h>
-#include "vector.h"
 
 #include <assimp/Importer.hpp>      // C++ importer interface
 #include <assimp/scene.h>           // Output data structure
 #include <assimp/postprocess.h>     // Post processing flags
 
-using namespace PT;
-
 #include "PathTracer.h"
 #include <scene/SceneLoader.h>
+#include "math/vector.h"
+#include "film/Film.h"
+
+using namespace PT;
 
 // TODO : NOMINMAX
 
@@ -56,7 +57,7 @@ HWND g_hWnd;
 // Previous window rectangle (used to toggle fullscreen state, to go back to windowed).
 RECT g_WindowRect;
 
-static uint32_t* arr = 0;
+static Film* film = nullptr;
 static HANDLE hBitmap = 0;
 
 
@@ -154,16 +155,9 @@ void Update()
         frameCounter = 0;
         elapsedSeconds = 0.0;
     }
-
-    for (size_t x = 0; x < g_ClientWidth; x++)
-    {
-        for (size_t y = 0; y < g_ClientHeight; y++)
-        {
-            arr[x + y * g_ClientWidth] = RGB(x % 256, y % 256, 0);
-        }
-    }
+    film->Resolve();
     DeleteObject(hBitmap);
-    hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, (void*)arr);
+    hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, static_cast<void*>(film->GetBgrBuffer()));
 }
 
 void Resize(uint32_t width, uint32_t height)
@@ -174,14 +168,15 @@ void Resize(uint32_t width, uint32_t height)
         g_ClientWidth = std::max(1u, width);
         g_ClientHeight = std::max(1u, height);
 
-        if (arr != 0)
+        /*if (bgr_buffer != 0)
         {
-            delete[] arr;
+            delete[] bgr_buffer;
             DeleteObject(hBitmap);
         }
-        arr = new uint32_t[g_ClientWidth * g_ClientHeight];
-        std::fill(arr, arr + g_ClientWidth * g_ClientHeight, RGB(0, 100, 25));
-        hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, (void*)arr);
+        bgr_buffer = new uint32_t[g_ClientWidth * g_ClientHeight];
+        std::fill_n(bgr_buffer, g_ClientWidth * g_ClientHeight, RGB(0, 100, 25));*/
+        film->Resize(g_ClientWidth, g_ClientHeight);
+        hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, static_cast<void*>(film->GetBgrBuffer()));
     }
 }
 
@@ -336,28 +331,6 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
     return 0;
 }
 
-static void ImportModel(const std::string& filename)
-{
-    Assimp::Importer importer;
-    // And have it read the given file with some example postprocessing
-    // Usually - if speed is not the most important aspect for you - you'll 
-    // propably to request more postprocessing than we do in this example.
-    const aiScene* scene = importer.ReadFile(filename,
-        aiProcess_CalcTangentSpace |
-        aiProcess_Triangulate |
-        aiProcess_JoinIdenticalVertices |
-        aiProcess_SortByPType);
-
-    // If the import failed, report it
-    if (!scene)
-    {
-        OutputDebugString(importer.GetErrorString());
-        return;
-    }
-    DebugPrint("HasAnimations : %d\n", scene->HasAnimations());
-    DebugPrint("HasCameras : %d\n", scene->HasCameras());
-}
-
 // https://gist.github.com/kingseva/a918ec66079a9475f19642ec31276a21
 void BindStdHandlesToConsole()
 {
@@ -415,9 +388,6 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
     // Initialize the global window rect variable.
     ::GetWindowRect(g_hWnd, &g_WindowRect);
 
-    g_IsInitialized = true;
-
-    ImportModel(R"(C:\Users\timgo\Desktop\Cours Master\S2\Memoire\PathTracer\data\TestAnimCamera.fbx)");
     SceneLoader loader{};
     std::shared_ptr<Scene> scene = loader.LoadScene(R"(C:\Users\timgo\Desktop\Cours Master\S2\Memoire\PathTracer\data\TestTriangleMeshAndCamera.fbx)");
     OutputDebugString("Loaded scene.\n");
@@ -432,9 +402,10 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
         OutputDebugString(strstream.str().c_str());
     }
 
-    arr = new uint32_t[g_ClientWidth * g_ClientHeight];
-    std::fill(arr, arr + g_ClientWidth * g_ClientHeight, RGB(0, 100, 25));
-    hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, (void*)arr);
+    film = new Film{ g_ClientWidth , g_ClientHeight };
+    hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, static_cast<void*>(film->GetBgrBuffer()));
+
+    g_IsInitialized = true;
 
     ::ShowWindow(g_hWnd, SW_SHOW);
     MSG msg = {};
@@ -450,6 +421,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
             UpdateWindow(g_hWnd);
         }
     }
-
+    delete film;
+    DeleteObject(hBitmap);
     return EXIT_SUCCESS;
 }

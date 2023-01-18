@@ -8,6 +8,7 @@
 
 #include "scene/SceneNode.h"
 #include "camera/Camera.h"
+#include "film/Film.h"
 
 namespace PT
 {
@@ -29,6 +30,8 @@ namespace PT
 		const Camera& GetCamera(size_t index) const;
 		size_t GetMainCameraIndex() const;
 		bool HasCameras() const;
+		void Render(size_t cameraIndex, Film* film);
+		RayHit TraceScene(const Ray<Real>& ray) const;
 
 		static const std::string DEFAULT_SCENE_NAME;
 

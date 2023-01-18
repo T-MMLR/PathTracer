@@ -510,7 +510,7 @@ namespace PT
 	public:
 		explicit Vector4() : x{ 0 }, y{ 0 }, z{ 0 }, w{ 0 } {}
 		explicit Vector4(T s) : x{ s }, y{ s }, z{ s }, w{ s } {}
-		explicit Vector4(Vector3<T> v, T w = 0) : x{ v.x }, y{ v.y }, z { v.z }, w { w } {}
+		explicit Vector4(Vector3<T> v, T w = 0) : x{ v.GetX()}, y{v.GetY()}, z{v.GetZ()}, w{w} {}
 		Vector4(T x, T y, T z, T w) : x{ x }, y{ y }, z{ z }, w{ w } {}
 		// Copy constructor
 		Vector4(const Vector4<T>& v) : x{ v.x }, y{ v.y }, z{ v.z }, w{ v.w } {}

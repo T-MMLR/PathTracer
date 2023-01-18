@@ -72,6 +72,30 @@ Matrix4x4<float> SceneNode::GetGlobalTransform() const
 	return globalTransform;
 }
 
+RayHit SceneNode::TraceNode(const Ray<Real>& ray)
+{
+	if (HasShape())
+	{
+		RayHit shape_ray_hit = GetShape()->Intersects(*this, ray);
+		if (shape_ray_hit)
+		{
+			return shape_ray_hit;
+		}
+		else if (!IsLeafNode())
+		{
+			for (std::shared_ptr<SceneNode> child : children)
+			{
+				RayHit child_ray_hit = child->TraceNode(ray);
+				if (child_ray_hit)
+				{
+					return child_ray_hit;
+				}
+			}
+		}
+	}
+	return RayHit::NoHit();
+}
+
 void SceneNode::UpdateGlobalTransformDownwards()
 {
 	if (IsRootNode())

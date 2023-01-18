@@ -32,6 +32,7 @@ namespace PT
 		[[nodiscard]] std::shared_ptr<SceneNode> GetChild(size_t index) const;
 		[[nodiscard]] Matrix4x4<Real> GetLocalTransform() const;
 		[[nodiscard]] Matrix4x4<Real> GetGlobalTransform() const;
+		RayHit TraceNode(const Ray<Real>& ray);
 
 		static const std::string DEFAULT_NODE_NAME;
 

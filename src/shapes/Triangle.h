@@ -33,7 +33,7 @@ namespace PT
 
 		~Triangle() override = default;
 
-		[[nodiscard]] RayHit Intersects(const SceneNode& holderNode, const Ray<float>& ray) const override;
+		[[nodiscard]] RayHit Intersects(SceneNode& holderNode, const Ray<float>& ray) override;
 		std::ostream& Print(std::ostream& os, const Shape& s) const override;
 
 	private:

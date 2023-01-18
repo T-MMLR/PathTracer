@@ -5,7 +5,7 @@
 
 #include <type_traits> // std::enable_if_t, std::is_arithmetic
 
-#include "vector.h"
+#include "math/vector.h"
 #include "PathTracer.h"
 #include "check.h"
 
@@ -16,7 +16,7 @@ namespace PT
 
 	struct RayHit
 	{
-		explicit RayHit(Real tValue, Vector3<Real> hitPosition, Vector3<Real> hitNormal, std::shared_ptr<SceneNode> hitNode, std::shared_ptr<Shape> hitShape) : tValue{tValue}, HitPosition{hitPosition}, HitNormal {hitNormal}, HitNode{hitNode}, HitShape {hitShape} {}
+		explicit RayHit(Real tValue, Vector3<Real> hitPosition, Vector3<Real> hitNormal, SceneNode *hitNode, std::shared_ptr<Shape> hitShape) : tValue{tValue}, HitPosition{hitPosition}, HitNormal {hitNormal}, HitNode{hitNode}, HitShape {hitShape} {}
 
 		static RayHit NoHit()
 		{
@@ -36,10 +36,10 @@ namespace PT
 		Real tValue{};
 		Vector3<Real> HitPosition;
 		Vector3<Real> HitNormal;
-		std::shared_ptr<SceneNode> HitNode;
+		SceneNode* HitNode;
 		std::shared_ptr<Shape> HitShape;
 	private:
-		RayHit() : tValue{ -1 }, HitPosition{}, HitNormal{}, HitNode{}, HitShape{} {}
+		RayHit() : tValue{ -1 }, HitPosition{}, HitNormal{}, HitNode{nullptr}, HitShape{nullptr} {}
 	};
 
 	// Only allow arithmetic types for T : integral types (including bool) and floating point types. Needs a dummy type (bool) + value (true) so that it compiles.
@@ -71,6 +71,11 @@ namespace PT
 		Vector3<T> origin;
 		Vector3<T> normalizedDirection;
 	};
+
+	using Rayf = Ray<float>;
+	using Rayi = Ray<int>;
+	using Rayu = Ray<unsigned int>;
+	using Rayd = Ray<double>;
 } // namespace PT
 
 #endif

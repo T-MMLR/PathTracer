@@ -4,5 +4,7 @@
 #pragma once
 
 #include <iostream>
+#include <limits>
 
-#define Real float
+using Real = float;
+#define REAL_EPSILON std::numeric_limits<Real>::epsilon()

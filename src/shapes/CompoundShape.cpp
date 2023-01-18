@@ -2,7 +2,7 @@
 
 using namespace PT;
 
-RayHit CompoundShape::Intersects(const SceneNode& holderNode, const Ray<float>& ray) const
+RayHit CompoundShape::Intersects(SceneNode& holderNode, const Ray<float>& ray)
 {
 	for (std::shared_ptr<Shape> shape : shapes)
 	{

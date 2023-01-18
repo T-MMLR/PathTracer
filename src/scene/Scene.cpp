@@ -1,4 +1,6 @@
 #include "scene/Scene.h"
+#include "math/ray.h"
+#include "film/Film.h"
 
 using namespace PT;
 
@@ -35,6 +37,43 @@ bool Scene::HasCameras() const
 	return !cameras.empty();
 }
 
+void Scene::Render(size_t cameraIndex, Film* film)
+{
+	CHECK(film != nullptr, "film shouldn't be null.");
+	const Camera& camera = GetCamera(cameraIndex);
+	for (size_t x = 0; x < film->GetWidth(); x++)
+	{
+		for (size_t y = 0; y < film->GetHeight(); y++)
+		{
+			Real normalized_x = x / static_cast<Real>(film->GetWidth() - 1);
+			Real normalized_y = y / static_cast<Real>(film->GetHeight() - 1);
+			// TODO : add GetXYZ() to Vector4, GetXY() to Vector3
+			// TODO : add GetColumn(size_t index_column) and GetRow(size_t index_row) to Matrix2x2, Matrix3x3 and Matrix4x4
+			// TODO : add GetPosition() to SceneNode
+
+			Vector3<Real> viewport_position{ normalized_x, normalized_y, -1 };
+			Vector3<Real> world_position = camera.GetProjectionMatrix().Inverse().Transform(viewport_position);
+			Vector3<Real> camera_world_position = camera.GetNode()->GetGlobalTransform().Transform(Vector3<Real>{0});
+			Ray<Real> ray{ camera_world_position, camera_world_position - world_position };
+
+			Vector3<Real> received_luminance{ 0 };
+			if (rootNode != nullptr)
+			{
+				// Trace ray
+				RayHit hit = rootNode->TraceNode(ray);
+				if (hit)
+				{
+					received_luminance = Vector3<Real>{ 255, 255, 255 };
+				}
+			}
+			
+			film->AddSample({ x, y }, received_luminance);
+		}
+	}
+}
+
+
+
 std::ostream& PT::operator<<(std::ostream& os, const Scene& m)
 {
 	os << "Scene : " << m.GetName() << "\n";
@@ -60,4 +99,17 @@ std::ostream& PT::operator<<(std::ostream& os, const Scene& m)
 		os << "No root node.\n";
 	}
 	return os;
+}
+
+RayHit Scene::TraceScene(const Ray<Real>& ray) const
+{
+	std::shared_ptr<SceneNode> root_node = this->GetRootNode();
+	if (root_node != nullptr)
+	{
+		return root_node->TraceNode(ray);
+	}
+	else
+	{
+		return RayHit::NoHit();
+	}
 }
