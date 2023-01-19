@@ -6,6 +6,8 @@
 #include <type_traits> // std::enable_if_t, std::is_arithmetic
 #include <iostream> // std::ostream
 
+#include "math/common.h"
+
 #include "check.h"
 
 namespace PT
@@ -46,17 +48,17 @@ namespace PT
 
 		constexpr bool IsNormalized() const
 		{
-			return SqrLength() == 1;
+			return RealEqual(SqrLength(), static_cast<T>(1));
 		}
 
 		constexpr bool IsZero() const
 		{
-			return x == 0 && y == 0;
+			return RealEqual(x, static_cast<T>(0)) && RealEqual(y, static_cast<T>(0));
 		}
 
 		constexpr Vector2<T> AsNormalized() const
 		{
-			CHECK(Length() != 0, "Can't normalize a 0 length vector.");
+			CHECK(!RealEqual(SqrLength(), static_cast<T>(0)), "Can't normalize a 0 length vector.");
 			return *this / Length();
 		}
 
@@ -105,7 +107,7 @@ namespace PT
 		constexpr bool operator==(const Vector2<T>& v) const
 		{ 
 			// TODO : maybe add a template specialization if T is a floating point type, to perform equality test with an epsilon
-			return x == v.x && y == v.y;
+			return RealEqual(x, v.x) && RealEqual(y, v.y);
 		}
 
 		// Operator != is implicitly generated from operator ==.
@@ -131,13 +133,13 @@ namespace PT
 
 		constexpr Vector2<T> operator/(T s) const
 		{
-			CHECK(s != 0, "Can not divide by zero.");
+			CHECK(!RealEqual(s, static_cast<T>(0)), "Can not divide by zero.");
 			return Vector2<T> {x / s, y / s};
 		}
 
 		constexpr Vector2<T>& operator/=(T s)
 		{
-			CHECK(s != 0, "Can not divide by zero.");
+			CHECK(!RealEqual(s, static_cast<T>(0)), "Can not divide by zero.");
 			x /= s;
 			y /= s;
 			return *this;
@@ -281,17 +283,17 @@ namespace PT
 
 		constexpr bool IsNormalized() const
 		{
-			return SqrLength() == 1;
+			return RealEqual(SqrLength(), static_cast<T>(1));
 		}
 
 		constexpr bool IsZero() const
 		{
-			return x == 0 && y == 0 && z == 0;
+			return RealEqual(x, static_cast<T>(0)) && RealEqual(y, static_cast<T>(0)) && RealEqual(z, static_cast<T>(0));
 		}
 
 		constexpr Vector3<T> AsNormalized() const
 		{
-			CHECK(Length() != 0, "Can't normalize a 0 length vector.");
+			CHECK(!RealEqual(SqrLength(), static_cast<T>(0)), "Can't normalize a 0 length vector.");
 			return *this / Length();
 		}
 
@@ -359,7 +361,7 @@ namespace PT
 		constexpr bool operator==(const Vector3<T>& v) const
 		{
 			// TODO : maybe add a template specialization if T is a floating point type, to perform equality test with an epsilon
-			return x == v.x && y == v.y && z == v.z;
+			return RealEqual(x, v.x) && RealEqual(y, v.y) && RealEqual(z, v.z);
 		}
 
 		// Operator != is implicitly generated from operator ==.
@@ -386,13 +388,13 @@ namespace PT
 
 		constexpr Vector3<T> operator/(T s) const
 		{
-			CHECK(s != 0, "Can not divide by zero.");
+			CHECK(!RealEqual(s, static_cast<T>(0)), "Can not divide by zero.");
 			return Vector3<T> {x / s, y / s, z / s};
 		}
 
 		constexpr Vector3<T>& operator/=(T s)
 		{
-			CHECK(s != 0, "Can not divide by zero.");
+			CHECK(!RealEqual(s, static_cast<T>(0)), "Can not divide by zero.");
 			x /= s;
 			y /= s;
 			z /= s;
@@ -541,17 +543,17 @@ namespace PT
 
 		constexpr bool IsNormalized() const
 		{
-			return SqrLength() == 1;
+			return RealEqual(SqrLength(), static_cast<T>(1));
 		}
 
 		constexpr bool IsZero() const
 		{
-			return x == 0 && y == 0 && z == 0 && w == 0;
+			return RealEqual(x, static_cast<T>(0)) && RealEqual(y, static_cast<T>(0)) && RealEqual(z, static_cast<T>(0)) && RealEqual(w, static_cast<T>(0));
 		}
 
 		constexpr Vector4<T> AsNormalized() const
 		{
-			CHECK(Length() != 0, "Can't normalize a 0 length vector.");
+			CHECK(!RealEqual(SqrLength(), static_cast<T>(0)), "Can't normalize a 0 length vector.");
 			return *this / Length();
 		}
 
@@ -628,7 +630,7 @@ namespace PT
 		constexpr bool operator==(const Vector4<T>& v) const
 		{
 			// TODO : maybe add a template specialization if T is a floating point type, to perform equality test with an epsilon
-			return x == v.x && y == v.y && z == v.z && w == v.w;
+			return RealEqual(x, v.x) && RealEqual(y, v.y) && RealEqual(z, v.z) && RealEqual(w, v.w);
 		}
 
 		// Operator != is implicitly generated from operator ==.
@@ -656,13 +658,13 @@ namespace PT
 
 		constexpr Vector4<T> operator/(T s) const
 		{
-			CHECK(s != 0, "Can not divide by zero.");
+			CHECK(!RealEqual(s, static_cast<T>(0)), "Can not divide by zero.");
 			return Vector4<T> {x / s, y / s, z / s, w / s};
 		}
 
 		constexpr Vector4<T>& operator/=(T s)
 		{
-			CHECK(s != 0, "Can not divide by zero.");
+			CHECK(!RealEqual(s, static_cast<T>(0)), "Can not divide by zero.");
 			x /= s;
 			y /= s;
 			z /= s;

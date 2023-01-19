@@ -6,7 +6,7 @@
 #include <type_traits> // std::enable_if_t, std::is_arithmetic
 #include <iostream> // std::ostream
 
-#include "vector.h"
+#include "math/vector.h"
 
 #include "check.h"
 
@@ -39,7 +39,7 @@ namespace PT
 
 		constexpr bool IsZero() const
 		{
-			return m00 == 0 && m01 == 0 && m02 == 0 && m10 == 0 && m11 == 0 && m12 == 0 && m20 == 0 && m21 == 0 && m22 == 0;
+			return RealEqual(m00, static_cast<T>(0)) && RealEqual(m01, static_cast<T>(0)) && RealEqual(m02, static_cast<T>(0)) && RealEqual(m10, static_cast<T>(0)) && RealEqual(m11, static_cast<T>(0)) && RealEqual(m12, static_cast<T>(0)) && RealEqual(m20, static_cast<T>(0)) && RealEqual(m21, static_cast<T>(0)) && RealEqual(m22, static_cast<T>(0));
 		}
 
 		constexpr T Determinant() const
@@ -49,7 +49,7 @@ namespace PT
 
 		constexpr bool IsSingular() const
 		{
-			return Determinant() == 0;
+			return RealEqual(Determinant(), static_cast<T>(0));
 		}
 
 		constexpr Matrix3x3<T> Inverse() const
@@ -195,7 +195,7 @@ namespace PT
 
 		constexpr bool operator==(const Matrix3x3<T>& m) const
 		{
-			return m00 == m.m00 && m01 == m.m01 && m02 == m.m02 && m10 == m.m10 && m11 == m.m11 && m12 == m.m12 && m20 == m.m20 && m21 == m.m21 && m22 == m.m22;
+			return RealEqual(m00, m.m00) && RealEqual(m01, m.m01) && RealEqual(m02, m.m02) && RealEqual(m10, m.m10) && RealEqual(m11, m.m11) && RealEqual(m12, m.m12) && RealEqual(m20, m.m20) && RealEqual(m21, m.m21) && RealEqual(m22, m.m22);
 		}
 
 		// Operator != is implicitly generated from operator ==.
@@ -256,13 +256,13 @@ namespace PT
 
 		constexpr Matrix3x3<T> operator/(T s) const
 		{
-			CHECK(s != 0, "Can not divide by zero.");
+			CHECK(!RealEqual(s, static_cast<T>(0)), "Can not divide by zero.");
 			return Matrix3x3<T> {m00 / s, m10 / s, m20 / s, m01 / s, m11 / s, m21 / s, m02 / s, m12 / s, m22 / s};
 		}
 
 		constexpr Matrix3x3<T>& operator/=(T s)
 		{
-			CHECK(s != 0, "Can not divide by zero.");
+			CHECK(!RealEqual(s, static_cast<T>(0)), "Can not divide by zero.");
 			m00 /= s;
 			m01 /= s;
 			m02 /= s;

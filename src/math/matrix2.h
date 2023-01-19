@@ -6,7 +6,7 @@
 #include <type_traits> // std::enable_if_t, std::is_arithmetic
 #include <iostream> // std::ostream
 
-#include "vector.h"
+#include "math/vector.h"
 
 #include "check.h"
 
@@ -34,7 +34,7 @@ namespace PT
 
 		constexpr bool IsZero() const
 		{
-			return m00 == 0 && m01 == 0 && m10 == 0 && m11 == 0;
+			return RealEqual(m00, static_cast<T>(0)) && RealEqual(m01, static_cast<T>(0)) && RealEqual(m10, static_cast<T>(0)) && RealEqual(m11, static_cast<T>(0));
 		}
 
 		constexpr T Determinant() const
@@ -44,7 +44,7 @@ namespace PT
 
 		constexpr bool IsSingular() const
 		{
-			return Determinant() == 0;
+			return RealEqual(Determinant(), static_cast<T>(0));
 		}
 
 		constexpr Matrix2x2<T> Inverse() const
@@ -140,7 +140,7 @@ namespace PT
 
 		constexpr bool operator==(const Matrix2x2<T>& m) const
 		{
-			return m00 == m.m00 && m01 == m.m01 && m10 == m.m10 && m11 == m.m11;
+			return RealEqual(m00, m.m00) && RealEqual(m01, m.m01) && RealEqual(m10, m.m10) && RealEqual(m11, m.m11);
 		}
 
 		// Operator != is implicitly generated from operator ==.
@@ -191,13 +191,13 @@ namespace PT
 
 		constexpr Matrix2x2<T> operator/(T s) const
 		{
-			CHECK(s != 0, "Can not divide by zero.");
+			CHECK(!RealEqual(s, static_cast<T>(0)), "Can not divide by zero.");
 			return Matrix2x2<T> {m00 / s, m10 / s, m01 / s, m11 / s};
 		}
 
 		constexpr Matrix2x2<T>& operator/=(T s)
 		{
-			CHECK(s != 0, "Can not divide by zero.");
+			CHECK(!RealEqual(s, static_cast<T>(0)), "Can not divide by zero.");
 			m00 /= s;
 			m01 /= s;
 			m10 /= s;

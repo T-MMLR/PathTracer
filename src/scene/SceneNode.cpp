@@ -81,15 +81,15 @@ RayHit SceneNode::TraceNode(const Ray<Real>& ray)
 		{
 			return shape_ray_hit;
 		}
-		else if (!IsLeafNode())
+	}
+	if (!IsLeafNode())
+	{
+		for (std::shared_ptr<SceneNode> child : children)
 		{
-			for (std::shared_ptr<SceneNode> child : children)
+			RayHit child_ray_hit = child->TraceNode(ray);
+			if (child_ray_hit)
 			{
-				RayHit child_ray_hit = child->TraceNode(ray);
-				if (child_ray_hit)
-				{
-					return child_ray_hit;
-				}
+				return child_ray_hit;
 			}
 		}
 	}

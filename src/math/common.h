@@ -3,15 +3,6 @@
 
 #pragma once
 
-#include <memory> // std::shared_ptr
-#include <string> // std::string
-#include <vector>
-#include <utility> // std::move
-
-#include "PathTracer.h"
-#include "shapes/Shape.h"
-#include "scene/SceneLoader.h"
-#include "math/matrix4.h"
 
 namespace PT
 {
@@ -33,6 +24,21 @@ namespace PT
 	constexpr T Saturate(T value)
 	{
 		return Clamp(value, 0, 1);
+	}
+
+	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
+	constexpr inline bool RealEqual(T a, T b, T epsFactor=5)
+	{
+		T min_a = a - (a - std::nextafter(a, std::numeric_limits<T>::lowest())) * epsFactor;
+		T max_a = a + (std::nextafter(a, std::numeric_limits<T>::max()) - a) * epsFactor;
+
+		return min_a <= b && max_a >= b;
+	}
+
+	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true, std::enable_if_t<!std::is_floating_point_v<T>, bool> = true>
+	constexpr inline bool RealEqual(T a, T b)
+	{
+		return a == b;
 	}
 } // namespace PT
 

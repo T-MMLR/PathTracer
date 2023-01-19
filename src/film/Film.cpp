@@ -1,7 +1,5 @@
 #include "film/Film.h"
 
-#include "math/common.h"
-
 using namespace PT;
 
 

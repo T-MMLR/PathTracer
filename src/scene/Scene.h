@@ -19,7 +19,7 @@ namespace PT
 	public:
 		Scene(std::string name, std::shared_ptr<SceneNode> rootNode, std::vector<Camera> cameras, size_t mainCameraIndex=0) : name{std::move(name)}, rootNode{std::move(rootNode)}, cameras{
 			std::move(cameras)
-		}, mainCameraIndex{ 0 }
+		}, mainCameraIndex{ mainCameraIndex }
 		{
 			CHECK(this->cameras.empty() || mainCameraIndex < this->cameras.size(), "The main camera index should be < cameras.size() if cameras is not empty.");
 		}

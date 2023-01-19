@@ -58,6 +58,7 @@ HWND g_hWnd;
 RECT g_WindowRect;
 
 static Film* film = nullptr;
+static std::shared_ptr<Scene> scene = nullptr;
 static HANDLE hBitmap = 0;
 
 
@@ -155,6 +156,8 @@ void Update()
         frameCounter = 0;
         elapsedSeconds = 0.0;
     }
+    const size_t main_camera_index = scene->GetMainCameraIndex();
+    scene->Render(main_camera_index, film);
     film->Resolve();
     DeleteObject(hBitmap);
     hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, static_cast<void*>(film->GetBgrBuffer()));
@@ -389,7 +392,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
     ::GetWindowRect(g_hWnd, &g_WindowRect);
 
     SceneLoader loader{};
-    std::shared_ptr<Scene> scene = loader.LoadScene(R"(C:\Users\timgo\Desktop\Cours Master\S2\Memoire\PathTracer\data\TestTriangleMeshAndCamera.fbx)");
+    scene = loader.LoadScene(R"(C:\Users\timgo\Desktop\Cours Master\S2\Memoire\PathTracer\data\TestTriangleMeshAndCamera.fbx)");
     OutputDebugString("Loaded scene.\n");
     if (scene == nullptr)
     {

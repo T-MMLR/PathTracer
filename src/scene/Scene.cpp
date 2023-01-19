@@ -50,11 +50,15 @@ void Scene::Render(size_t cameraIndex, Film* film)
 			// TODO : add GetXYZ() to Vector4, GetXY() to Vector3
 			// TODO : add GetColumn(size_t index_column) and GetRow(size_t index_row) to Matrix2x2, Matrix3x3 and Matrix4x4
 			// TODO : add GetPosition() to SceneNode
+			// TODO : use RealEqual in Matrix4x4
 
 			Vector3<Real> viewport_position{ normalized_x, normalized_y, -1 };
-			Vector3<Real> world_position = camera.GetProjectionMatrix().Inverse().Transform(viewport_position);
+			// Pixel position in view/camera space
+			Vector3<Real> view_position = camera.GetProjectionMatrix().Inverse().Transform(viewport_position);
+			Vector3<Real> world_position = camera.GetNode()->GetGlobalTransform().Transform(view_position);
 			Vector3<Real> camera_world_position = camera.GetNode()->GetGlobalTransform().Transform(Vector3<Real>{0});
-			Ray<Real> ray{ camera_world_position, camera_world_position - world_position };
+			Vector3<Real> ray_direction = (camera_world_position - world_position).AsNormalized();
+			Ray<Real> ray{ camera_world_position,  ray_direction };
 
 			Vector3<Real> received_luminance{ 0 };
 			if (rootNode != nullptr)
