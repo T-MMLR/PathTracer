@@ -3,9 +3,19 @@
 
 #pragma once
 
+#include <numbers>
 
 namespace PT
 {
+	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
+	constexpr inline T DEG_2_RAD = std::numbers::pi_v<T> / static_cast<T>(180);
+
+	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
+	constexpr T DegToRad(T degrees)
+	{
+		return degrees * DEG_2_RAD<T>;
+	}
+
 	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
 	constexpr T Clamp(T value, T minValue, T maxValue)
 	{
@@ -27,7 +37,7 @@ namespace PT
 	}
 
 	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
-	constexpr inline bool RealEqual(T a, T b, T epsFactor=5)
+	constexpr bool Equals(T a, T b, T epsFactor=5)
 	{
 		T min_a = a - (a - std::nextafter(a, std::numeric_limits<T>::lowest())) * epsFactor;
 		T max_a = a + (std::nextafter(a, std::numeric_limits<T>::max()) - a) * epsFactor;
@@ -36,7 +46,7 @@ namespace PT
 	}
 
 	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true, std::enable_if_t<!std::is_floating_point_v<T>, bool> = true>
-	constexpr inline bool RealEqual(T a, T b)
+	constexpr bool Equals(T a, T b)
 	{
 		return a == b;
 	}

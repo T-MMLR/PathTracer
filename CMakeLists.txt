@@ -13,9 +13,8 @@ else()
   add_compile_options(-Wall -Wextra -Wpedantic -Werror)
 endif()
 
-if (CMAKE_VERSION VERSION_GREATER 3.12)
-  set_property(TARGET PathTracer PROPERTY CXX_STANDARD 23)
-endif()
+set_property(TARGET PathTracer PROPERTY CXX_STANDARD 23)
+
 find_package(OpenImageIO CONFIG REQUIRED)
 target_link_libraries(PathTracer PRIVATE OpenImageIO::OpenImageIO)
 find_package(assimp CONFIG REQUIRED)

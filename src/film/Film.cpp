@@ -61,6 +61,8 @@ void Film::Resolve()
 			bgrBuffer[linear_index] = RGB(resolved_color.GetX(), resolved_color.GetX(), resolved_color.GetZ());
 		}
 	}
+	// Clear buffer for next frame
+	std::fill_n(bgrBuffer, width * height, DEFAULT_BUFFER_BGR_COLOR);
 }
 
 uint32_t* Film::GetBgrBuffer() const

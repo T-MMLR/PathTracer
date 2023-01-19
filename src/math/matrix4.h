@@ -46,7 +46,7 @@ namespace PT
 
 		constexpr bool IsZero() const
 		{
-			return RealEqual(m00, static_cast<T>(0)) && RealEqual(m01, static_cast<T>(0)) && RealEqual(m02, static_cast<T>(0)) && RealEqual(m03, static_cast<T>(0)) && RealEqual(m10, static_cast<T>(0)) && RealEqual(m11, static_cast<T>(0)) && RealEqual(m12, static_cast<T>(0)) && RealEqual(m13, static_cast<T>(0)) && RealEqual(m20, static_cast<T>(0)) && RealEqual(m21, static_cast<T>(0)) && RealEqul(m22, static_cast<T>(0)) && RealEqual(m23, static_cast<T>(0)) && RealEqual(m30, static_cast<T>(0)) && RealEqual(m31, static_cast<T>(0)) && RealEqual(m32, static_cast<T>(0)) && RealEqual(m33, static_cast<T>(0));
+			return Equals(m00, static_cast<T>(0)) && Equals(m01, static_cast<T>(0)) && Equals(m02, static_cast<T>(0)) && Equals(m03, static_cast<T>(0)) && Equals(m10, static_cast<T>(0)) && Equals(m11, static_cast<T>(0)) && Equals(m12, static_cast<T>(0)) && Equals(m13, static_cast<T>(0)) && Equals(m20, static_cast<T>(0)) && Equals(m21, static_cast<T>(0)) && RealEqul(m22, static_cast<T>(0)) && Equals(m23, static_cast<T>(0)) && Equals(m30, static_cast<T>(0)) && Equals(m31, static_cast<T>(0)) && Equals(m32, static_cast<T>(0)) && Equals(m33, static_cast<T>(0));
 		}
 
 		constexpr T Determinant() const
@@ -55,11 +55,15 @@ namespace PT
 				- m10 * (m01*m22*m33 + m02*m23*m31 + m03*m21*m32 - m03*m22*m31 - m02*m21*m33 - m01*m23*m32)
 				+ m20 * (m01*m12*m33 + m02*m13*m31 + m03*m11*m32 - m03*m12*m31 - m02*m11*m33 - m01*m13*m22)
 				- m31 * (m01*m12*m23 + m02*m13*m21 + m03*m11*m22 - m03*m12*m21 - m02*m11*m23 - m01*m13*m22);
+			/*return m00 * (m11 * m22 * m33 - m11 * m23 * m32 - m12 * m21 * m33 + m12 * m23 * m31 + m13 * m21 * m32 - m13 * m22 * m31)
+				- m01 * (m10 * m22 * m33 - m10 * m23 * m32 - m12 * m20 * m33 + m12 * m23 * m30 + m13 * m20 * m32 - m13 * m22 * m30)
+				+ m02 * (m10 * m21 * m33 - m10 * m23 * m31 - m11 * m20 * m33 + m11 * m23 * m30 + m13 * m20 * m31 - m13 * m21 * m30)
+				- m03 * (m10 * m21 * m32 - m10 * m22 * m31 - m11 * m20 * m32 + m11 * m22 * m30 + m12 * m20 * m31 - m12 * m21 * m30);*/
 		}
 
 		constexpr bool IsSingular() const
 		{
-			return RealEqual(Determinant(), static_cast<T>(0));
+			return Equals(Determinant(), static_cast<T>(0));
 		}
 
 		constexpr Matrix4x4<T> Inverse() const
@@ -281,7 +285,7 @@ namespace PT
 
 		constexpr bool operator==(const Matrix4x4<T>& m) const
 		{
-			return RealEqual(m00, m.m00) && RealEqual(m01, m.m01) && RealEqual(m02, m.m02) && RealEqual(m03, m.m03) && RealEqual(m10, m.m10) && RealEqual(m11, m.m11) && RealEqual(m12, m.m12) && RealEqual(m13, m.m13) && RealEqual(m20, m.m20) && RealEqual(m21, m.m21) && RealEqual(m22, m.m22) && RealEqual(m23, m.m23) && RealEqual(m30, m.m30) && RealEqual(m31, m.m31) && RealEqual(m32, m.m32) && RealEqual(m33, m.m33);
+			return Equals(m00, m.m00) && Equals(m01, m.m01) && Equals(m02, m.m02) && Equals(m03, m.m03) && Equals(m10, m.m10) && Equals(m11, m.m11) && Equals(m12, m.m12) && Equals(m13, m.m13) && Equals(m20, m.m20) && Equals(m21, m.m21) && Equals(m22, m.m22) && Equals(m23, m.m23) && Equals(m30, m.m30) && Equals(m31, m.m31) && Equals(m32, m.m32) && Equals(m33, m.m33);
 		}
 
 		// Operator != is implicitly generated from operator ==.
@@ -295,7 +299,7 @@ namespace PT
 
 		constexpr Matrix4x4<T> operator*(T s) const
 		{
-			return Matrix4x4<T> {m00 * s, m10 * s, m20 * s, m30 * s, m01 * s, m11 * s, m21 * s, m31 * s, m02 * s, m12 * s, m22 * s, m32 * s, m30 * s, m31 * s, m32 * s, m33 * s};
+			return Matrix4x4<T> {m00 * s, m10 * s, m20 * s, m30 * s, m01 * s, m11 * s, m21 * s, m31 * s, m02 * s, m12 * s, m22 * s, m32 * s, m03 * s, m13 * s, m23 * s, m33 * s};
 		}
 
 		constexpr Matrix4x4<T>& operator*=(T s)
@@ -371,13 +375,13 @@ namespace PT
 
 		constexpr Matrix4x4<T> operator/(T s) const
 		{
-			CHECK(!RealEqual(s, static_cast<T>(0)), "Can not divide by zero.");
+			CHECK(!Equals(s, static_cast<T>(0)), "Can not divide by zero.");
 			return Matrix4x4<T> {m00 / s, m10 / s, m20 / s, m30 / s, m01 / s, m11 / s, m21 / s, m31 / s, m02 / s, m12 / s, m22 / s, m32 / s, m03 / s, m13 / s, m23 / s, m33 / s};
 		}
 
 		constexpr Matrix4x4<T>& operator/=(T s)
 		{
-			CHECK(!RealEqual(s, static_cast<T>(0)), "Can not divide by zero.");
+			CHECK(!Equals(s, static_cast<T>(0)), "Can not divide by zero.");
 			m00 /= s;
 			m01 /= s;
 			m02 /= s;
@@ -447,6 +451,17 @@ namespace PT
 			m32 -= m.m32;
 			m33 -= m.m33;
 			return *this;
+		}
+
+		static Matrix4x4<T> CreatePerspectiveMatrix(T nearPlaneDistance, T farPlaneDistance, T horizontalFovDegrees)
+		{
+			T s = 1 / tan(DegToRad(horizontalFovDegrees / 2));
+			return Matrix4x4<T> {
+				{s, 0, 0, 0}, // First column
+				{0, s, 0, 0}, // Second column
+				{0, 0, -farPlaneDistance / (farPlaneDistance - nearPlaneDistance), -(farPlaneDistance * nearPlaneDistance) / (farPlaneDistance - nearPlaneDistance) }, // Third column
+				{0, 0, -1, 0}, // Fourth column
+			};
 		}
 		
 		template <typename U, std::enable_if_t<std::is_arithmetic_v<U>, bool>>

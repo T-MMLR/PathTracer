@@ -1,3 +1,5 @@
+#include <iostream>
+
 #include "scene/Scene.h"
 #include "math/ray.h"
 #include "film/Film.h"
@@ -47,31 +49,45 @@ void Scene::Render(size_t cameraIndex, Film* film)
 		{
 			Real normalized_x = x / static_cast<Real>(film->GetWidth() - 1);
 			Real normalized_y = y / static_cast<Real>(film->GetHeight() - 1);
+			Real ndc_x = normalized_x * 2 - 1;
+			CHECK(ndc_x >= -1 && ndc_x <= 1, "NDC x coordinate should be in [-1 ; 1].");
+			Real ndc_y = normalized_y * 2 - 1;
+			CHECK(ndc_y >= -1 && ndc_y <= 1, "NDC y coordinate should be in [-1 ; 1].");
 			// TODO : add GetXYZ() to Vector4, GetXY() to Vector3
 			// TODO : add GetColumn(size_t index_column) and GetRow(size_t index_row) to Matrix2x2, Matrix3x3 and Matrix4x4
 			// TODO : add GetPosition() to SceneNode
-			// TODO : use RealEqual in Matrix4x4
 
-			Vector3<Real> viewport_position{ normalized_x, normalized_y, -1 };
+			Vector4<Real> viewport_position{ ndc_x, ndc_y, 1, 1};
 			// Pixel position in view/camera space
-			Vector3<Real> view_position = camera.GetProjectionMatrix().Inverse().Transform(viewport_position);
-			Vector3<Real> world_position = camera.GetNode()->GetGlobalTransform().Transform(view_position);
+			Vector4<Real> view_position = camera.GetProjectionMatrix().Inverse() * viewport_position;
+			view_position /= view_position.GetW();
+			Vector3<Real> world_position = camera.GetNode()->GetGlobalTransform().Transform(Vector3<Real>{ view_position.GetX(), view_position.GetY(), view_position.GetZ() });
 			Vector3<Real> camera_world_position = camera.GetNode()->GetGlobalTransform().Transform(Vector3<Real>{0});
-			Vector3<Real> ray_direction = (camera_world_position - world_position).AsNormalized();
+			Vector3<Real> ray_direction = (world_position - camera_world_position).AsNormalized();
+			if (x == 5 && y == 5)
+			{
+				std::cout << camera.GetNode()->GetGlobalTransform() << ", " << camera.GetProjectionMatrix().Inverse() << ", " << camera.GetProjectionMatrix() << ", Determinant : " << camera.GetProjectionMatrix().Determinant() << std::endl;
+			}
+			/*if (x % 50 == 0 && y % 50 == 0)
+			{
+				std::cout << world_position.GetX() << "," << world_position.GetY() << "," << world_position.GetZ() << "," << ray_direction.GetX() << "," << ray_direction.GetY() << "," << ray_direction.GetZ() << std::endl;
+			}*/
+			// std::cout << x << ", " << y << ", " << ray_direction << std::endl;
 			Ray<Real> ray{ camera_world_position,  ray_direction };
 
 			Vector3<Real> received_luminance{ 0 };
 			if (rootNode != nullptr)
 			{
 				// Trace ray
-				RayHit hit = rootNode->TraceNode(ray);
+				RayHit hit = RayHit::NoHit();// rootNode->TraceNode(ray);
 				if (hit)
 				{
+					std::cout << "HIT at : " << x << ", " << y << ", Node : " << hit.HitNode->GetName() << std::endl;
 					received_luminance = Vector3<Real>{ 255, 255, 255 };
 				}
 			}
 			
-			film->AddSample({ x, y }, received_luminance);
+			film->AddSample({ x, y }, Vector3<Real>(ray_direction * 255));
 		}
 	}
 }

@@ -24,7 +24,7 @@ Checks that the condition is true. If it isn't, prints the condition and the mes
 		if (!(cond)) \
 		{ \
 			std::stringstream sstream{}; \
-			sstream << "[CHECK FAILED] " << __FILE__ << ":" << __LINE__ << " Condition " << STR(cond) << "'" << (msg) << "'." << std::endl; \
+			sstream << "[CHECK FAILED] " << __FILE__ << ":" << __LINE__ << " Condition " << STR(cond) << " '" << (msg) << "'." << std::endl; \
 			std::cerr << sstream.str() << std::endl; \
 			OutputDebugString(sstream.str().c_str()); \
 			DebugBreak(); \
@@ -37,7 +37,7 @@ Checks that the condition is true. If it isn't, prints the condition and the mes
 	{ \
 		if (!(cond)) \
 		{ \
-			std::cerr << "[CHECK FAILED] " << __FILE__ << ":" << __LINE__ << " Condition " << STR(cond) << "'" << (msg) << "'." << std::endl; \
+			std::cerr << "[CHECK FAILED] " << __FILE__ << ":" << __LINE__ << " Condition " << STR(cond) << " '" << (msg) << "'." << std::endl; \
 			exit(EXIT_FAILURE); \
 		} \
 	} while (0)
