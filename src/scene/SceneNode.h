@@ -33,13 +33,12 @@ namespace PT
 		[[nodiscard]] Matrix4x4<Real> GetLocalTransform() const;
 		[[nodiscard]] Matrix4x4<Real> GetGlobalTransform() const;
 		RayHit TraceNode(const Ray<Real>& ray);
+		void UpdateGlobalTransformDownwards();
 
 		static const std::string DEFAULT_NODE_NAME;
 
 		friend class SceneLoader;
 		friend std::ostream& operator<<(std::ostream& os, const SceneNode& m);
-	private:
-		void UpdateGlobalTransformDownwards();
 	private:
 		std::string name;
 		std::shared_ptr<SceneNode> parent;

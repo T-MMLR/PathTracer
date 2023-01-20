@@ -57,21 +57,18 @@ void Scene::Render(size_t cameraIndex, Film* film)
 			// TODO : add GetColumn(size_t index_column) and GetRow(size_t index_row) to Matrix2x2, Matrix3x3 and Matrix4x4
 			// TODO : add GetPosition() to SceneNode
 
-			Vector4<Real> viewport_position{ ndc_x, ndc_y, 1, 1};
+			// -1 to move forward in right-handed coordinate system
+			Vector4<Real> viewport_position{ ndc_x, ndc_y, -1, -1};
 			// Pixel position in view/camera space
 			Vector4<Real> view_position = camera.GetProjectionMatrix().Inverse() * viewport_position;
 			view_position /= view_position.GetW();
 			Vector3<Real> world_position = camera.GetNode()->GetGlobalTransform().Transform(Vector3<Real>{ view_position.GetX(), view_position.GetY(), view_position.GetZ() });
 			Vector3<Real> camera_world_position = camera.GetNode()->GetGlobalTransform().Transform(Vector3<Real>{0});
 			Vector3<Real> ray_direction = (world_position - camera_world_position).AsNormalized();
-			if (x == 5 && y == 5)
+			if (x == 100 && y == 500)
 			{
-				std::cout << camera.GetNode()->GetGlobalTransform() << ", " << camera.GetProjectionMatrix().Inverse() << ", " << camera.GetProjectionMatrix() << ", Determinant : " << camera.GetProjectionMatrix().Determinant() << std::endl;
+				std::cout << camera_world_position << ", " << world_position << ", " << ray_direction << std::endl;
 			}
-			/*if (x % 50 == 0 && y % 50 == 0)
-			{
-				std::cout << world_position.GetX() << "," << world_position.GetY() << "," << world_position.GetZ() << "," << ray_direction.GetX() << "," << ray_direction.GetY() << "," << ray_direction.GetZ() << std::endl;
-			}*/
 			// std::cout << x << ", " << y << ", " << ray_direction << std::endl;
 			Ray<Real> ray{ camera_world_position,  ray_direction };
 
@@ -79,7 +76,7 @@ void Scene::Render(size_t cameraIndex, Film* film)
 			if (rootNode != nullptr)
 			{
 				// Trace ray
-				RayHit hit = RayHit::NoHit();// rootNode->TraceNode(ray);
+				RayHit hit = rootNode->TraceNode(ray);
 				if (hit)
 				{
 					std::cout << "HIT at : " << x << ", " << y << ", Node : " << hit.HitNode->GetName() << std::endl;
@@ -87,7 +84,7 @@ void Scene::Render(size_t cameraIndex, Film* film)
 				}
 			}
 			
-			film->AddSample({ x, y }, Vector3<Real>(ray_direction * 255));
+			film->AddSample({ x, y }, /*Vector3<Real>(ray_direction * 255)*/ received_luminance);
 		}
 	}
 }

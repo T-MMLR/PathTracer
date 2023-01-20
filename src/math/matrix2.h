@@ -171,7 +171,7 @@ namespace PT
 			return Matrix2x2<T> {m00 * m.m00 + m01 * m.m10, m10 * m.m00 + m11 * m.m10, m00 * m.m01 + m01 * m.m11, m10 * m.m01 + m11 * m.m11};
 		}
 
-		constexpr Matrix2x2<T>& operator*=(const Matrix2x2<T>& m) const
+		constexpr Matrix2x2<T>& operator*=(const Matrix2x2<T>& m)
 		{
 			T newM00 = m00 * m.m00 + m01 * m.m10;
 			T newM10 = m10 * m.m00 + m11 * m.m10;
@@ -248,7 +248,7 @@ namespace PT
 
 	template <typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
 	std::ostream& operator<<(std::ostream& os, const Matrix2x2<T>& m) {
-		os << "Matrix2x2(" << m.m00 << ", " << m.m10 << ", " << m.m01 << ", " << m.m11 << ")";
+		os << "Matrix2x2(" << m.m00 << ", " << m.m10 << "| " << m.m01 << ", " << m.m11 << ")";
 		return os;
 	}
 

@@ -427,6 +427,21 @@ namespace PT
 			return *this;
 		}
 
+		static Vector3<T> Right()
+		{
+			return Vector3<T>{1, 0, 0};
+		}
+
+		static Vector3<T> Up()
+		{
+			return Vector3<T>{0, 1, 0};
+		}
+
+		static Vector3<T> Forward()
+		{
+			return Vector3<T>{0, 0, -1};
+		}
+
 		template <typename U, std::enable_if_t<std::is_arithmetic_v<U>, bool>>
 		friend std::ostream& operator<<(std::ostream& os, const Vector3<U>& v);
 

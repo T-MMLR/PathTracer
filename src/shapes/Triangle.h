@@ -15,26 +15,47 @@ namespace PT
 		Triangle(Vector3<Real> p0, Vector3<Real> p1, Vector3<Real> p2, Vector3<Real> commonNormal) : p0{ p0 }, p1{ p1 }, p2{ p2 }, normal0{ commonNormal }, normal1{ commonNormal }, normal2{ commonNormal }
 		{
 			CHECK(commonNormal.IsNormalized(), "The triangle normal should be normalized.");
-		};
+		}
 
 		Triangle(Vector3<Real> p0, Vector3<Real> p1, Vector3<Real> p2, Vector3<Real> normal0, Vector3<Real> normal1, Vector3<Real> normal2) : p0{ p0 }, p1{ p1 }, p2{ p2 }, normal0{ normal0 }, normal1{ normal1 }, normal2{ normal2 }
 		{
 			CHECK(normal0.IsNormalized(), "The triangle normal 0 should be normalized.");
 			CHECK(normal1.IsNormalized(), "The triangle normal 1 should be normalized.");
 			CHECK(normal2.IsNormalized(), "The triangle normal 2 should be normalized.");
-		};
+		}
 
 		Triangle(Vector3<Real> p0, Vector3<Real> p1, Vector3<Real> p2) : p0{ p0 }, p1{ p1 }, p2{ p2 }
 		{
-			normal0 = (p1 - p0).Cross(p2 - p0).AsNormalized();
+			// https://mathworld.wolfram.com/Right-HandRule.html
+			/*
+			 * p1
+			 * | \
+			 * |  \
+			 * p0--p2
+			 *
+			 * p0, p1 and p2 are defined in clock-wise order.
+			 *
+			 * p0p1 and p0p2 are the two edge vectors.
+			 *
+			 * The normal is expected to be pointed towards the viewer (+Z).
+			 *
+			 * The order of the vectors is p0p2 x p0p1 (the cross product is non-commutative).
+			 */
+			normal0 = (p2 - p0).Cross(p1 - p0).AsNormalized();
 			normal1 = normal0;
 			normal2 = normal0;
-		};
+		}
 
 		~Triangle() override = default;
 
 		[[nodiscard]] RayHit Intersects(SceneNode& holderNode, const Ray<float>& ray) override;
 		std::ostream& Print(std::ostream& os, const Shape& s) const override;
+		Vector3<Real> GetVertex0() const;
+		Vector3<Real> GetVertex1() const;
+		Vector3<Real> GetVertex2() const;
+		Vector3<Real> GetNormal0() const;
+		Vector3<Real> GetNormal1() const;
+		Vector3<Real> GetNormal2() const;
 
 	private:
 		Vector3<Real> p0;

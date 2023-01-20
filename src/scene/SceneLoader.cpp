@@ -41,11 +41,6 @@ std::shared_ptr<Scene> PT::SceneLoader::LoadScene(const char* path) const
     }
 
     std::shared_ptr<SceneNode> root_node = LoadSceneNode(assimp_scene, assimp_scene->mRootNode);
-    if (root_node != nullptr)
-    {
-        root_node->UpdateGlobalTransformDownwards();
-    }
-
 
     std::vector<Camera> cameras{};
     if (!assimp_scene->HasCameras() || root_node == nullptr)
@@ -60,6 +55,11 @@ std::shared_ptr<Scene> PT::SceneLoader::LoadScene(const char* path) const
             aiCamera *camera = assimp_scene->mCameras[i];
             cameras.push_back(LoadCamera(camera, root_node));
         }
+    }
+
+    if (root_node != nullptr)
+    {
+        root_node->UpdateGlobalTransformDownwards();
     }
 
     std::shared_ptr<Scene> scene = std::make_shared<Scene>(name, root_node, cameras);
@@ -119,8 +119,11 @@ Camera SceneLoader::LoadCamera(const aiCamera* camera, const std::shared_ptr<Sce
     std::shared_ptr<SceneNode> camera_node = rootNode->FindNodeByName(camera_node_name);
     CHECK(camera_node != nullptr, "Missing node in scene graph corresponding to camera name.");
     aiMatrix4x4 camera_matrix;
+    // This is an additional matrix that specifies a look-at transformation
     camera->GetCameraMatrix(camera_matrix);
-    return Camera{ camera_node, ConvertAssimpMatrix(camera_matrix) };
+    Matrix4x4<Real> camera_matrix_converted = ConvertAssimpMatrix(camera_matrix);
+    camera_node->localTransform *= camera_matrix_converted;
+    return Camera{ camera_node, Matrix4x4<Real>::CreatePerspectiveMatrix(0.1f, 1000.0f, 90.0f) };
 }
 
 Matrix4x4<Real> SceneLoader::ConvertAssimpMatrix(const aiMatrix4x4& matrix) const

@@ -333,7 +333,7 @@ namespace PT
 			};
 		}
 
-		constexpr Matrix4x4<T>& operator*=(const Matrix4x4<T>& m) const
+		constexpr Matrix4x4<T>& operator*=(const Matrix4x4<T>& m)
 		{
 			T newM00 = m00 * m.m00 + m01 * m.m10 + m02 * m.m20 + m03 * m.m30;
 			T newM10 = m10 * m.m00 + m11 * m.m10 + m12 * m.m20 + m13 * m.m30;
@@ -351,6 +351,22 @@ namespace PT
 			T newM13 = m10 * m.m03 + m11 * m.m13 + m12 * m.m23 + m13 * m.m33;
 			T newM23 = m20 * m.m03 + m21 * m.m13 + m22 * m.m23 + m23 * m.m33;
 			T newM33 = m30 * m.m03 + m31 * m.m30 + m32 * m.m23 + m33 * m.m33;
+			m00 = newM00;
+			m01 = newM01;
+			m02 = newM02;
+			m03 = newM03;
+			m10 = newM10;
+			m11 = newM11;
+			m12 = newM12;
+			m13 = newM13;
+			m20 = newM20;
+			m21 = newM21;
+			m22 = newM22;
+			m23 = newM23;
+			m30 = newM30;
+			m31 = newM31;
+			m32 = newM32;
+			m33 = newM33;
 			return *this;
 		}
 
@@ -481,7 +497,7 @@ namespace PT
 
 	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
 	std::ostream& operator<<(std::ostream& os, const Matrix4x4<T>& m) {
-		os << "Matrix4x4(" << m.m00 << ", " << m.m10 << ", " << m.m20 << ", " << m.m30 << ", " << m.m01 << ", " << m.m11 << ", " << m.m21 << ", " << m.m31 << ", " << m.m02 << ", " << m.m12 << ", " << m.m22 << ", " << m.m32 << ", " << m.m03 << ", " << m.m13 << ", " << m.m23 << ", " << m.m33 << ")";
+		os << "Matrix4x4(" << m.m00 << ", " << m.m10 << ", " << m.m20 << ", " << m.m30 << "| " << m.m01 << ", " << m.m11 << ", " << m.m21 << ", " << m.m31 << "| " << m.m02 << ", " << m.m12 << ", " << m.m22 << ", " << m.m32 << "| " << m.m03 << ", " << m.m13 << ", " << m.m23 << ", " << m.m33 << ")";
 		return os;
 	}
 

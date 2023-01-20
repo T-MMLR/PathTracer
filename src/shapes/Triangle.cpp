@@ -15,6 +15,13 @@ RayHit Triangle::Intersects(SceneNode& holderNode, const Ray<float>& ray)
 	 * https://fr.wikipedia.org/wiki/Algorithme_d%27intersection_de_M%C3%B6ller%E2%80%93Trumbore
 	 *
 	 * A triangle is defined by three points in local node space : p0, p1, p2.
+	 * It expects the points to be in counter-clockwise order :
+	 *
+	 * p2
+	 * | \
+	 * |  \
+	 * p0--p1
+	 * p0->p1->p2 goes counter-clockwise.
 	 *
 	 * First, we need to transform them to world space.
 	 *
@@ -54,9 +61,10 @@ RayHit Triangle::Intersects(SceneNode& holderNode, const Ray<float>& ray)
 
 	// TODO : transform points
 
+	// Swap points p2 and p1 from clock-wise to counter-clockwise for the algorithm
 	Vector3<Real> p0_world = holderNode.GetGlobalTransform().Transform(p0);
-	Vector3<Real> p1_world = holderNode.GetGlobalTransform().Transform(p1);
-	Vector3<Real> p2_world = holderNode.GetGlobalTransform().Transform(p2);
+	Vector3<Real> p1_world = holderNode.GetGlobalTransform().Transform(p2);
+	Vector3<Real> p2_world = holderNode.GetGlobalTransform().Transform(p1);
 
 	// First edge
 	Vector3<Real> p0p1 = p1_world - p0_world;
@@ -64,8 +72,10 @@ RayHit Triangle::Intersects(SceneNode& holderNode, const Ray<float>& ray)
 	Vector3<Real> p0p2 = p2_world - p0_world;
 
 	Vector3<Real> h = ray.GetNormalizedDirection().Cross(p0p2);
+
 	Real edge_dot_dir = p0p1.Dot(h);
 	// If the ray direction is parallel to the triangle, h is a normal vector, therefore dot(h, p0p1) is close to 0 (perpendicular)
+	// Remove the abs to enable backface culling
 	if (std::abs(edge_dot_dir) < REAL_EPSILON)
 	{
 		return RayHit::NoHit();
@@ -90,7 +100,7 @@ RayHit Triangle::Intersects(SceneNode& holderNode, const Ray<float>& ray)
 		return RayHit::NoHit();
 	}
 
-	Real tValue = f * p0p1.Dot(q);
+	Real tValue = f * p0p2.Dot(q);
 	if (tValue > REAL_EPSILON)
 	{
 		return RayHit{ tValue, ray(tValue), this->normal0, &holderNode, shared_from_this()};
@@ -100,13 +110,41 @@ RayHit Triangle::Intersects(SceneNode& holderNode, const Ray<float>& ray)
 		// The triangle is on the opposite side if the ray, there is an intersection in -ray.GetNormalizedDirection()
 		return RayHit::NoHit();
 	}
-
-	return RayHit::NoHit();
 }
 
-std::ostream& PT::Triangle::Print(std::ostream& os, const Shape& s) const
+std::ostream& Triangle::Print(std::ostream& os, const Shape& s) const
 {
 	const Triangle& triangle = dynamic_cast<const Triangle&>(s);
 	os << "Triangle (" << triangle.p0 << ", " << triangle.p1 << ", " << triangle.p2 << ")";
 	return os;
+}
+
+Vector3<Real> Triangle::GetVertex0() const
+{
+	return p0;
+}
+
+Vector3<Real> Triangle::GetVertex1() const
+{
+	return p1;
+}
+
+Vector3<Real> Triangle::GetVertex2() const
+{
+	return p2;
+}
+
+Vector3<Real> Triangle::GetNormal0() const
+{
+	return normal0;
+}
+
+Vector3<Real> Triangle::GetNormal1() const
+{
+	return normal1;
+}
+
+Vector3<Real> Triangle::GetNormal2() const
+{
+	return normal2;
 }

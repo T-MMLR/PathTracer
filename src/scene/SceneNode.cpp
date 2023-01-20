@@ -104,7 +104,7 @@ void SceneNode::UpdateGlobalTransformDownwards()
 	}
 	else
 	{
-		globalTransform = parent->GetGlobalTransform() * localTransform;
+		globalTransform = localTransform * parent->GetGlobalTransform();
 	}
 
 	if (!IsLeafNode())

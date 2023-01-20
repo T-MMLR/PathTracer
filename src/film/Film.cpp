@@ -62,7 +62,7 @@ void Film::Resolve()
 		}
 	}
 	// Clear buffer for next frame
-	std::fill_n(bgrBuffer, width * height, DEFAULT_BUFFER_BGR_COLOR);
+	std::fill_n(accumulationBuffer, width * height, Vector3<Real>{0});
 }
 
 uint32_t* Film::GetBgrBuffer() const

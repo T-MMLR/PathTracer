@@ -35,3 +35,9 @@ find_package(assimp CONFIG REQUIRED)
 target_link_libraries(PathTracer PRIVATE assimp::assimp)
 ```
 
+# Importing Blender models
+- When exporting to FBX, apply a 0.01 scale ("FBX ALL" in "Apply Scalings")
+- Set "Forward" to "-Z Forward" and "Up" to "Y Up"
+- Check "Apply Unit" and "Use Space Transform"
+- Uncheck "Apply Transform"
+

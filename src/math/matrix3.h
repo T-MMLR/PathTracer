@@ -246,6 +246,7 @@ namespace PT
 			T newM02 = m00 * m.m02 + m01 * m.m12 + m02 * m.m22;
 			T newM12 = m10 * m.m02 + m11 * m.m12 + m12 * m.m22;
 			T newM22 = m20 * m.m02 + m21 * m.m12 + m22 * m.m22;
+			// TODO : implement
 			return *this;
 		}
 
@@ -329,7 +330,7 @@ namespace PT
 
 	template <typename T, std::enable_if_t<std::is_arithmetic<T>::value, bool> = true>
 	std::ostream& operator<<(std::ostream& os, const Matrix3x3<T>& m) {
-		os << "Matrix3x3(" << m.m00 << ", " << m.m10 << ", " << m.m20 << ", " << m.m01 << ", " << m.m11 << ", " << m.m21 << ", " << m.m02 << ", " << m.m12 << ", " << m.m22 << ")";
+		os << "Matrix3x3(" << m.m00 << ", " << m.m10 << ", " << m.m20 << "| " << m.m01 << ", " << m.m11 << ", " << m.m21 << "| " << m.m02 << ", " << m.m12 << ", " << m.m22 << ")";
 		return os;
 	}
 
