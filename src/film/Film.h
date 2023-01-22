@@ -33,6 +33,8 @@ namespace PT
 		void Resolve();
 		uint32_t* GetBgrBuffer() const;
 
+		static constexpr uint32_t RGBToBGR(Vector3<Real> rgb);
+
 		static constexpr uint32_t DEFAULT_BUFFER_BGR_COLOR = RGB(0, 100, 25);
 	private:
 		size_t PixelCoordinatesToLinearIndex(std::pair<size_t, size_t> pixelCoordinates) const;

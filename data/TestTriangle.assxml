@@ -1,0 +1,273 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ASSIMP format_id="1">
+
+<!-- XML Model dump produced by assimp dump
+  Library version: 5.0.602865516
+  Source: C:\Users\timgo\Desktop\Cours Master\S2\Memoire\PathTracer\data\TestTriangle.fbx
+  Command line: 
+  Fri Jan 20 18:36:54 2023
+
+--> 
+
+<Scene flags="0" postprocessing="0">
+<Node name="RootNode"> 
+	<Matrix4> 
+		 1.000000  0.000000  0.000000  0.000000
+		 0.000000  1.000000  0.000000  0.000000
+		 0.000000  0.000000  1.000000  0.000000
+		 0.000000  0.000000  0.000000  1.000000
+	</Matrix4> 
+	<NodeList num="6">
+		<Node name="Camera"> 
+			<Matrix4> 
+				 0.000000  0.000000  1.000000  0.000000
+				 1.000000 -0.000000 -0.000000 -10.000000
+				 0.000000  1.000000 -0.000000  0.000000
+				 0.000000  0.000000  0.000000  1.000000
+			</Matrix4> 
+		</Node>
+		<Node name="Triangle"> 
+			<Matrix4> 
+				 1.000000  0.000000  0.000000  0.000000
+				 0.000000  1.000000  0.000000  0.000000
+				 0.000000  0.000000  1.000000  0.000000
+				 0.000000  0.000000  0.000000  1.000000
+			</Matrix4> 
+			<MeshRefs num="1">
+			0 
+			</MeshRefs>
+		</Node>
+		<Node name="Triangle.001"> 
+			<Matrix4> 
+				 1.000000  0.000000  0.000000  0.000000
+				 0.000000  1.000000  0.000000 -16.398632
+				 0.000000  0.000000  1.000000  0.000000
+				 0.000000  0.000000  0.000000  1.000000
+			</Matrix4> 
+			<MeshRefs num="1">
+			1 
+			</MeshRefs>
+		</Node>
+		<Node name="Triangle.002"> 
+			<Matrix4> 
+				-0.220189  0.975457  0.000000 -9.987587
+				-0.975457 -0.220189  0.000000 -8.624123
+				 0.000000  0.000000  1.000000  0.000000
+				 0.000000  0.000000  0.000000  1.000000
+			</Matrix4> 
+			<MeshRefs num="1">
+			2 
+			</MeshRefs>
+		</Node>
+		<Node name="Triangle.003"> 
+			<Matrix4> 
+				-0.220189  0.975457  0.000000 -9.987587
+				-0.975457 -0.220189  0.000000 -8.624123
+				 0.000000  0.000000  1.000000  0.000000
+				 0.000000  0.000000  0.000000  1.000000
+			</Matrix4> 
+			<MeshRefs num="1">
+			3 
+			</MeshRefs>
+		</Node>
+		<Node name="Triangle.004"> 
+			<Matrix4> 
+				-0.220189  0.975457  0.000000  9.569088
+				-0.975457 -0.220189  0.000000 -8.624123
+				 0.000000  0.000000  1.000000  0.000000
+				 0.000000  0.000000  0.000000  1.000000
+			</Matrix4> 
+			<MeshRefs num="1">
+			4 
+			</MeshRefs>
+		</Node>
+	</NodeList>
+</Node>
+<MaterialList num="1">
+	<Material>
+		<MatPropertyList  num="2">
+			<MatProperty key="$clr.diffuse" 
+			type="float" tex_usage="n/a" tex_index="0" size="3">
+				0.800000 0.800000 0.800000 
+			</MatProperty>
+			<MatProperty key="?mat.name" 
+			type="string" tex_usage="n/a" tex_index="0">
+				"DefaultMaterial"
+			</MatProperty>
+		</MatPropertyList>
+	</Material>
+</MaterialList>
+<MeshList num="5">
+	<Mesh types="  triangles " material_index="0">
+		<FaceList num="2">
+			<Face num="3">
+				0 1 2 
+			</Face>
+			<Face num="3">
+				3 4 5 
+			</Face>
+		</FaceList>
+		<Positions num="6" set="0" num_components="3"> 
+		 0.000000  0.000000  1.000000
+		 0.000000  0.000000  0.000000
+		 1.000000  0.000000  1.000000
+		 1.000000  0.000000  0.000000
+		 0.000000  0.000000  0.000000
+		 1.000000  0.000000  1.000000
+		</Positions>
+		<Normals num="6" set="0" num_components="3"> 
+		 0.000000 -1.000000  0.000000
+		 0.000000 -1.000000  0.000000
+		 0.000000 -1.000000  0.000000
+		 0.000000  1.000000  0.000000
+		 0.000000  1.000000  0.000000
+		 0.000000  1.000000  0.000000
+		</Normals>
+		<TextureCoords num="6" set="0" num_components="2"> 
+		 0.000000  0.000000
+		 0.000000  0.000000
+		 0.000000  0.000000
+		 0.000000  0.000000
+		 0.000000  0.000000
+		 0.000000  0.000000
+		</TextureCoords>
+	</Mesh>
+	<Mesh types="  triangles " material_index="0">
+		<FaceList num="2">
+			<Face num="3">
+				0 1 2 
+			</Face>
+			<Face num="3">
+				3 4 5 
+			</Face>
+		</FaceList>
+		<Positions num="6" set="0" num_components="3"> 
+		 0.000000  0.000000  1.000000
+		 0.000000  0.000000  0.000000
+		 1.000000  0.000000  1.000000
+		 1.000000  0.000000  0.000000
+		 0.000000  0.000000  0.000000
+		 1.000000  0.000000  1.000000
+		</Positions>
+		<Normals num="6" set="0" num_components="3"> 
+		 0.000000 -1.000000  0.000000
+		 0.000000 -1.000000  0.000000
+		 0.000000 -1.000000  0.000000
+		 0.000000  1.000000  0.000000
+		 0.000000  1.000000  0.000000
+		 0.000000  1.000000  0.000000
+		</Normals>
+		<TextureCoords num="6" set="0" num_components="2"> 
+		 0.000000  0.000000
+		 0.000000  0.000000
+		 0.000000  0.000000
+		 0.000000  0.000000
+		 0.000000  0.000000
+		 0.000000  0.000000
+		</TextureCoords>
+	</Mesh>
+	<Mesh types="  triangles " material_index="0">
+		<FaceList num="2">
+			<Face num="3">
+				0 1 2 
+			</Face>
+			<Face num="3">
+				3 4 5 
+			</Face>
+		</FaceList>
+		<Positions num="6" set="0" num_components="3"> 
+		 0.000000  0.000000  1.000000
+		 0.000000  0.000000  0.000000
+		 1.000000  0.000000  1.000000
+		 1.000000  0.000000  0.000000
+		 0.000000  0.000000  0.000000
+		 1.000000  0.000000  1.000000
+		</Positions>
+		<Normals num="6" set="0" num_components="3"> 
+		 0.000000 -1.000000  0.000000
+		 0.000000 -1.000000  0.000000
+		 0.000000 -1.000000  0.000000
+		 0.000000  1.000000  0.000000
+		 0.000000  1.000000  0.000000
+		 0.000000  1.000000  0.000000
+		</Normals>
+		<TextureCoords num="6" set="0" num_components="2"> 
+		 0.000000  0.000000
+		 0.000000  0.000000
+		 0.000000  0.000000
+		 0.000000  0.000000
+		 0.000000  0.000000
+		 0.000000  0.000000
+		</TextureCoords>
+	</Mesh>
+	<Mesh types="  triangles " material_index="0">
+		<FaceList num="2">
+			<Face num="3">
+				0 1 2 
+			</Face>
+			<Face num="3">
+				3 4 5 
+			</Face>
+		</FaceList>
+		<Positions num="6" set="0" num_components="3"> 
+		 0.000000  0.000000  1.000000
+		 0.000000  0.000000  0.000000
+		 1.000000  0.000000  1.000000
+		 1.000000  0.000000  0.000000
+		 0.000000  0.000000  0.000000
+		 1.000000  0.000000  1.000000
+		</Positions>
+		<Normals num="6" set="0" num_components="3"> 
+		 0.000000 -1.000000  0.000000
+		 0.000000 -1.000000  0.000000
+		 0.000000 -1.000000  0.000000
+		 0.000000  1.000000  0.000000
+		 0.000000  1.000000  0.000000
+		 0.000000  1.000000  0.000000
+		</Normals>
+		<TextureCoords num="6" set="0" num_components="2"> 
+		 0.000000  0.000000
+		 0.000000  0.000000
+		 0.000000  0.000000
+		 0.000000  0.000000
+		 0.000000  0.000000
+		 0.000000  0.000000
+		</TextureCoords>
+	</Mesh>
+	<Mesh types="  triangles " material_index="0">
+		<FaceList num="2">
+			<Face num="3">
+				0 1 2 
+			</Face>
+			<Face num="3">
+				3 4 5 
+			</Face>
+		</FaceList>
+		<Positions num="6" set="0" num_components="3"> 
+		 0.000000  0.000000  1.000000
+		 0.000000  0.000000  0.000000
+		 1.000000  0.000000  1.000000
+		 1.000000  0.000000  0.000000
+		 0.000000  0.000000  0.000000
+		 1.000000  0.000000  1.000000
+		</Positions>
+		<Normals num="6" set="0" num_components="3"> 
+		 0.000000 -1.000000  0.000000
+		 0.000000 -1.000000  0.000000
+		 0.000000 -1.000000  0.000000
+		 0.000000  1.000000  0.000000
+		 0.000000  1.000000  0.000000
+		 0.000000  1.000000  0.000000
+		</Normals>
+		<TextureCoords num="6" set="0" num_components="2"> 
+		 0.000000  0.000000
+		 0.000000  0.000000
+		 0.000000  0.000000
+		 0.000000  0.000000
+		 0.000000  0.000000
+		 0.000000  0.000000
+		</TextureCoords>
+	</Mesh>
+</MeshList>
+</Scene>
+</ASSIMP>

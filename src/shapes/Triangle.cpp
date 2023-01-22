@@ -7,7 +7,7 @@
 using namespace PT;
 
 
-RayHit Triangle::Intersects(SceneNode& holderNode, const Ray<float>& ray)
+RayHit Triangle::Intersects(SceneNode& holderNode, const Ray<Real>& ray)
 {
 	/*
 	 * Möller-Trumbore algorithm
@@ -45,7 +45,7 @@ RayHit Triangle::Intersects(SceneNode& holderNode, const Ray<float>& ray)
 	 *
 	 *	Vector3<Real> non_normalized_normal = p0p1.Cross(p0p2);
 	 *	The cross product length is the area of the parallelogram (||p0p1||*||p0p2||*sin(angle(p0p1, p0p2))), the triangle area is half of the parallelogram area
-	 *	float triangle_area = non_normalized_normal.Length() / 2;
+	 *	Real triangle_area = non_normalized_normal.Length() / 2;
 	 *
 	 * The ray parametric equation is :
 	 *
@@ -65,7 +65,6 @@ RayHit Triangle::Intersects(SceneNode& holderNode, const Ray<float>& ray)
 	Vector3<Real> p0_world = holderNode.GetGlobalTransform().Transform(p0);
 	Vector3<Real> p1_world = holderNode.GetGlobalTransform().Transform(p2);
 	Vector3<Real> p2_world = holderNode.GetGlobalTransform().Transform(p1);
-
 	// First edge
 	Vector3<Real> p0p1 = p1_world - p0_world;
 	// Second edge
@@ -86,6 +85,7 @@ RayHit Triangle::Intersects(SceneNode& holderNode, const Ray<float>& ray)
 
 	Vector3<Real> s = ray.GetOrigin() - p0_world;
 	Real u = f * s.Dot(h);
+
 	if (u < 0 || u > 1)
 	{
 		// Outside the triangle
@@ -94,7 +94,7 @@ RayHit Triangle::Intersects(SceneNode& holderNode, const Ray<float>& ray)
 
 	Vector3<Real> q = s.Cross(p0p1);
 	Real v = f * ray.GetNormalizedDirection().Dot(q);
-	if (v < 0 || v > 1)
+	if (v < 0 || u + v > 1)
 	{
 		// Outside the triangle
 		return RayHit::NoHit();
@@ -103,7 +103,8 @@ RayHit Triangle::Intersects(SceneNode& holderNode, const Ray<float>& ray)
 	Real tValue = f * p0p2.Dot(q);
 	if (tValue > REAL_EPSILON)
 	{
-		return RayHit{ tValue, ray(tValue), this->normal0, &holderNode, shared_from_this()};
+		// TODO : transform normal
+		return RayHit{ tValue, ray(tValue), this->normal0, Vector2<Real>{u, v}, &holderNode, shared_from_this() };
 	}
 	else
 	{

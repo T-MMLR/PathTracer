@@ -21,7 +21,9 @@ std::shared_ptr<Scene> PT::SceneLoader::LoadScene(const char* path) const
         aiProcess_CalcTangentSpace |
         aiProcess_Triangulate |
         aiProcess_JoinIdenticalVertices |
-        aiProcess_SortByPType);
+        aiProcess_SortByPType |
+        // Mesh vertices are in counter-clockwise order by default, they need to be changed to clockwise.
+		aiProcess_FlipWindingOrder);
 
     // If the import failed, report it
     if (!assimp_scene)
@@ -66,6 +68,14 @@ std::shared_ptr<Scene> PT::SceneLoader::LoadScene(const char* path) const
 	return scene;
 }
 
+#ifdef _DEBUG
+static std::ostream& operator<<(std::ostream& os, const aiMatrix4x4& m)
+{
+    os << "aiMatrix4x4(" << m.a1 << ", " << m.a2 << ", " << m.a3 << ", " << m.a4 << ", " << m.b1 << ", " << m.b2 << ", " << m.b3 << ", " << m.b4 << ", " << m.c1 << ", " << m.c2 << ", " << m.c3 << ", " << m.c4 << ", " << m.d1 << ", " << m.d2 << ", " << m.d3 << ", " << m.d4 << ")";
+    return os;
+}
+#endif
+
 std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiScene* scene, const aiNode* node, std::shared_ptr<SceneNode> parent) const
 {
     if (node == nullptr)
@@ -80,7 +90,13 @@ std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiScene* scene, 
         name = node->mName.C_Str();
     }
 
-    std::shared_ptr<SceneNode> scene_node = std::make_shared<SceneNode>(name, nullptr, ConvertAssimpMatrix(node->mTransformation), parent);
+    Matrix4x4<Real> matrix = ConvertAssimpMatrix(node->mTransformation);
+#ifdef _DEBUG
+    std::cout << "Loading node : " << name << std::endl;
+    std::cout << "Matrix to transform : " << node->mTransformation << std::endl;
+    std::cout << "Transformed matrix  : " << matrix << std::endl;
+#endif
+    std::shared_ptr<SceneNode> scene_node = std::make_shared<SceneNode>(name, nullptr, matrix, parent);
 
     std::shared_ptr<Shape> shape = nullptr;
 
@@ -96,7 +112,14 @@ std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiScene* scene, 
             meshes[i] = LoadMesh(mesh);
         }
 
-        shape = std::make_shared<CompoundShape>(meshes);
+        if (node->mNumMeshes == 1)
+        {
+            shape = meshes[0];
+        }
+        else
+        {
+			shape = std::make_shared<CompoundShape>(meshes);
+        }
     }
     
     scene_node->shape = shape;
@@ -121,18 +144,46 @@ Camera SceneLoader::LoadCamera(const aiCamera* camera, const std::shared_ptr<Sce
     aiMatrix4x4 camera_matrix;
     // This is an additional matrix that specifies a look-at transformation
     camera->GetCameraMatrix(camera_matrix);
-    Matrix4x4<Real> camera_matrix_converted = ConvertAssimpMatrix(camera_matrix);
-    camera_node->localTransform *= camera_matrix_converted;
-    return Camera{ camera_node, Matrix4x4<Real>::CreatePerspectiveMatrix(0.1f, 1000.0f, 90.0f) };
+	Matrix4x4<Real> camera_matrix_converted = ConvertAssimpMatrix(camera_matrix);
+    std::cout << "Camera " << camera_node_name << " matrix : " << camera_matrix_converted  << ", " << camera_matrix << std::endl;
+    std::cout << camera_node->localTransform << " *= " << camera_matrix_converted << std::endl;
+	camera_node->localTransform *= camera_matrix_converted;
+    std::cout << "AFTER : " << camera_node->localTransform << std::endl;
+    return Camera{ camera_node, Matrix4x4<Real>::CreatePerspectiveMatrix(1.0f, 1000.0f, 45.0f) };
 }
 
+/**
+ * \brief Converts a 4x4 Assimp matrix to a Matrix4x4<Real>.
+ * \param matrix The Assimp matrix, passed as a const reference.
+ * \return A Matrix4x4<Real> containing the same values as the Assimp matrix.
+ */
 Matrix4x4<Real> SceneLoader::ConvertAssimpMatrix(const aiMatrix4x4& matrix) const
 {
+    /*
+     * Assimp stores the matrix elements in a row-major order.
+     *
+     * TODO : swap rows and columns
+     *
+     * The aN member variables (with N being either 0, 1, 2 or 3) represent the first row.
+     * bN is the second row.
+     * cN is the third row.
+     * dN is the fourth row.
+     *
+     * The basis vectors i, j and k are stored in the first rows
+     */
     return Matrix4x4<Real>{
+        /*{matrix.a1, matrix.a2, matrix.a3, matrix.a4}, // First column
+        { matrix.b1, matrix.b2, matrix.b3, matrix.b4 }, // Second column
+        { matrix.c1, matrix.c2, matrix.c3, matrix.c4 }, // Third column
+        { matrix.d1, matrix.d2, matrix.d3, matrix.d4 },*/
         {matrix.a1, matrix.b1, matrix.c1, matrix.d1}, // First column
         {matrix.a2, matrix.b2, matrix.c2, matrix.d2}, // Second column
         {matrix.a3, matrix.b3, matrix.c3, matrix.d3}, // Third column
         {matrix.a4, matrix.b4, matrix.c4, matrix.d4}, // Fourth column
+        /*{matrix.a1, matrix.a2, matrix.a3, matrix.d1}, // First column
+        { matrix.b1, matrix.b2, matrix.b3, matrix.d2 }, // Second column
+        { matrix.c1, matrix.c2, matrix.c3, matrix.d3 }, // Third column
+        { matrix.a4, matrix.b4, matrix.c4, matrix.d4 },*/
     };
 }
 
@@ -144,6 +195,7 @@ std::shared_ptr<CompoundShape> SceneLoader::LoadMesh(const aiMesh* mesh) const
     for (unsigned int i = 0; i < mesh->mNumFaces; i++)
     {
         aiFace face = mesh->mFaces[i];
+        // Assimp loads vertices in counter-clockwise order by default, but the import flag aiProcess_FlipWindingOrder ensures they are in clockwise order
         CHECK(face.mNumIndices == 3, "The face should be a triangle.");
         unsigned int index0 = face.mIndices[0];
         CHECK(index0 < mesh->mNumVertices, "The vertex index for vertex 0 should be < mNumVertices.");

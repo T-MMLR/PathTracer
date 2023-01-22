@@ -392,7 +392,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
     ::GetWindowRect(g_hWnd, &g_WindowRect);
 
     SceneLoader loader{};
-    scene = loader.LoadScene(R"(C:\Users\timgo\Desktop\Cours Master\S2\Memoire\PathTracer\data\TestCubes4.fbx)");
+    scene = loader.LoadScene(R"(C:\Users\timgo\Desktop\Cours Master\S2\Memoire\PathTracer\data\TestCameras2.gltf)");
     OutputDebugString("Loaded scene.\n");
     if (scene == nullptr)
     {

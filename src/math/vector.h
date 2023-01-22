@@ -18,13 +18,13 @@ namespace PT
 	class Vector2
 	{
 	public:
-		explicit Vector2() : x{ 0 }, y{ 0 } {}
-		explicit Vector2(T s) : x{ s }, y{ s } {}
-		Vector2(T x, T y) : x{ x }, y{ y } {}
+		constexpr explicit Vector2() : x{ 0 }, y{ 0 } {}
+		constexpr explicit Vector2(T s) : x{ s }, y{ s } {}
+		constexpr Vector2(T x, T y) : x{ x }, y{ y } {}
 		// Copy constructor
-		Vector2(const Vector2<T>& v) : x{ v.x }, y{ v.y } {}
+		constexpr Vector2(const Vector2<T>& v) : x{ v.x }, y{ v.y } {}
 		// Move constructor, the parameter must be non-const since it steals the memory of the other object.
-		Vector2(Vector2<T>&& v) : x{ v.x }, y{ v.y } {
+		constexpr Vector2(Vector2<T>&& v) : x{ v.x }, y{ v.y } {
 			v.x = 0;
 			v.y = 0;
 		}
@@ -251,14 +251,14 @@ namespace PT
 	class Vector3
 	{
 	public:
-		explicit Vector3() : x{ 0 }, y{ 0 }, z{ 0 } {}
-		explicit Vector3(T s) : x{ s }, y{ s }, z{ s } {}
-		explicit Vector3(Vector2<T> v, T z = 0) : x{ v.x }, y{ v.y }, z{ z } {}
-		Vector3(T x, T y, T z) : x{ x }, y{ y }, z{ z } {}
+		constexpr explicit Vector3() : x{ 0 }, y{ 0 }, z{ 0 } {}
+		constexpr explicit Vector3(T s) : x{ s }, y{ s }, z{ s } {}
+		constexpr explicit Vector3(Vector2<T> v, T z = 0) : x{ v.x }, y{ v.y }, z{ z } {}
+		constexpr Vector3(T x, T y, T z) : x{ x }, y{ y }, z{ z } {}
 		// Copy constructor
-		Vector3(const Vector3<T>& v) : x{ v.x }, y{ v.y }, z{ v.z } {}
+		constexpr Vector3(const Vector3<T>& v) : x{ v.x }, y{ v.y }, z{ v.z } {}
 		// Move constructor, the parameter must be non-const since it steals the memory of the other object.
-		Vector3(Vector3<T>&& v) : x{ v.x }, y{ v.y }, z{ v.z } {
+		constexpr Vector3(Vector3<T>&& v) : x{ v.x }, y{ v.y }, z{ v.z } {
 			v.x = 0;
 			v.y = 0;
 			v.z = 0;
@@ -525,14 +525,14 @@ namespace PT
 	class Vector4
 	{
 	public:
-		explicit Vector4() : x{ 0 }, y{ 0 }, z{ 0 }, w{ 0 } {}
-		explicit Vector4(T s) : x{ s }, y{ s }, z{ s }, w{ s } {}
-		explicit Vector4(Vector3<T> v, T w = 0) : x{ v.GetX()}, y{v.GetY()}, z{v.GetZ()}, w{w} {}
-		Vector4(T x, T y, T z, T w) : x{ x }, y{ y }, z{ z }, w{ w } {}
+		constexpr explicit Vector4() : x{ 0 }, y{ 0 }, z{ 0 }, w{ 0 } {}
+		constexpr explicit Vector4(T s) : x{ s }, y{ s }, z{ s }, w{ s } {}
+		constexpr explicit Vector4(Vector3<T> v, T w = 0) : x{ v.GetX()}, y{v.GetY()}, z{v.GetZ()}, w{w} {}
+		constexpr Vector4(T x, T y, T z, T w) : x{ x }, y{ y }, z{ z }, w{ w } {}
 		// Copy constructor
-		Vector4(const Vector4<T>& v) : x{ v.x }, y{ v.y }, z{ v.z }, w{ v.w } {}
+		constexpr Vector4(const Vector4<T>& v) : x{ v.x }, y{ v.y }, z{ v.z }, w{ v.w } {}
 		// Move constructor, the parameter must be non-const since it steals the memory of the other object.
-		Vector4(Vector4<T>&& v) : x{ v.x }, y{ v.y }, z{ v.z }, w{ v.w } {
+		constexpr Vector4(Vector4<T>&& v) : x{ v.x }, y{ v.y }, z{ v.z }, w{ v.w } {
 			v.x = 0;
 			v.y = 0;
 			v.z = 0;

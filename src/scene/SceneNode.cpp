@@ -62,38 +62,42 @@ std::shared_ptr<SceneNode> PT::SceneNode::GetChild(size_t index) const
 	return children[index];
 }
 
-Matrix4x4<float> SceneNode::GetLocalTransform() const
+Matrix4x4<Real> SceneNode::GetLocalTransform() const
 {
 	return localTransform;
 }
 
-Matrix4x4<float> SceneNode::GetGlobalTransform() const
+Matrix4x4<Real> SceneNode::GetGlobalTransform() const
 {
 	return globalTransform;
 }
 
 RayHit SceneNode::TraceNode(const Ray<Real>& ray)
 {
+	RayHit shape_ray_hit = RayHit::NoHit();
 	if (HasShape())
 	{
-		RayHit shape_ray_hit = GetShape()->Intersects(*this, ray);
-		if (shape_ray_hit)
+		shape_ray_hit = GetShape()->Intersects(*this, ray);
+		/*if (shape_ray_hit)
 		{
 			return shape_ray_hit;
-		}
+		}*/
 	}
+
+	RayHit closest = shape_ray_hit;
+
 	if (!IsLeafNode())
 	{
 		for (std::shared_ptr<SceneNode> child : children)
 		{
 			RayHit child_ray_hit = child->TraceNode(ray);
-			if (child_ray_hit)
+			if (child_ray_hit && (!closest || child_ray_hit.tValue < closest.tValue))
 			{
-				return child_ray_hit;
+				closest = child_ray_hit;
 			}
 		}
 	}
-	return RayHit::NoHit();
+	return closest;
 }
 
 void SceneNode::UpdateGlobalTransformDownwards()
@@ -104,6 +108,7 @@ void SceneNode::UpdateGlobalTransformDownwards()
 	}
 	else
 	{
+		std::cout << "Node : " << GetName() << ", " << localTransform << "*" << parent->GetGlobalTransform() << std::endl;
 		globalTransform = localTransform * parent->GetGlobalTransform();
 	}
 

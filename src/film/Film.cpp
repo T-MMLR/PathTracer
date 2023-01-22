@@ -48,6 +48,12 @@ std::pair<size_t, size_t> Film::NormalizedCoordinatesToPixel(Vector2<Real> norma
 	return { 0, 0 };
 }
 
+constexpr uint32_t Film::RGBToBGR(Vector3<Real> rgb)
+{
+	return RGB(rgb.GetZ(), rgb.GetY(), rgb.GetX());
+}
+
+
 void Film::Resolve()
 {
 	for (size_t x = 0; x < width; x++)
@@ -58,7 +64,7 @@ void Film::Resolve()
 			accumulationBuffer[linear_index] /= static_cast<Real>(samplesPerPixel);
 			// TODO : apply gamma correction
 			Vector3<Real> resolved_color = accumulationBuffer[linear_index];
-			bgrBuffer[linear_index] = RGB(resolved_color.GetX(), resolved_color.GetX(), resolved_color.GetZ());
+			bgrBuffer[linear_index] = RGBToBGR(resolved_color);
 		}
 	}
 	// Clear buffer for next frame

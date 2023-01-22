@@ -48,7 +48,7 @@ namespace PT
 
 		~Triangle() override = default;
 
-		[[nodiscard]] RayHit Intersects(SceneNode& holderNode, const Ray<float>& ray) override;
+		[[nodiscard]] RayHit Intersects(SceneNode& holderNode, const Ray<Real>& ray) override;
 		std::ostream& Print(std::ostream& os, const Shape& s) const override;
 		Vector3<Real> GetVertex0() const;
 		Vector3<Real> GetVertex1() const;

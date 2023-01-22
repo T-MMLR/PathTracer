@@ -37,5 +37,6 @@ int main()
 	CHECK_EQ(bPlusC - c, b);
 	CHECK_EQ(bPlusC - b, c);
 	CHECK_EQ(2.0f * b, bPlusC);
+	CHECK_EQ(Vector3<float>::Right().Cross(Vector3<float>::Up()), -Vector3<float>::Forward());
 	return EXIT_SUCCESS;
 }

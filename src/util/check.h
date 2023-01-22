@@ -17,7 +17,7 @@
 /** 
 Checks that the condition is true. If it isn't, prints the condition and the message to std::cerr and terminates the program with exit code EXIT_FAILURE.
 */
-#if defined(_DEBUG)
+#ifdef _DEBUG
 #define CHECK(cond, msg) \
 	do \
 	{ \

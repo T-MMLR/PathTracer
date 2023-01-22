@@ -16,7 +16,7 @@ namespace PT
 
 	struct RayHit
 	{
-		explicit RayHit(Real tValue, Vector3<Real> hitPosition, Vector3<Real> hitNormal, SceneNode *hitNode, std::shared_ptr<Shape> hitShape) : tValue{tValue}, HitPosition{hitPosition}, HitNormal {hitNormal}, HitNode{hitNode}, HitShape {hitShape} {}
+		explicit RayHit(Real tValue, Vector3<Real> hitPosition, Vector3<Real> hitNormal, Vector2<Real> uv, SceneNode* hitNode, std::shared_ptr<Shape> hitShape) : tValue{ tValue }, HitPosition{ hitPosition }, HitNormal{ hitNormal }, UV{ uv }, HitNode{ hitNode }, HitShape{ hitShape } {}
 
 		static RayHit NoHit()
 		{
@@ -36,6 +36,7 @@ namespace PT
 		Real tValue{};
 		Vector3<Real> HitPosition;
 		Vector3<Real> HitNormal;
+		Vector2<Real> UV;
 		SceneNode* HitNode;
 		std::shared_ptr<Shape> HitShape;
 	private:

@@ -4,6 +4,7 @@
 
 #include "vector.h"
 #include "matrix2.h"
+#include "matrix4.h"
 #include "check.h"
 
 using namespace PT;
@@ -18,9 +19,7 @@ int main()
 	Matrix2x2<float> matA{ Vector2<float>{1.0f, 0.0f}, Vector2<float>{0.0f, 1.0f} };
 	Matrix2x2<float> matB{ Vector2<float>{1.0f, 4.0f}, Vector2<float>{-8.0f, 0.5f} };
 	Matrix2x2<float> matB_list{ 1.0f, 4.0f, -8.0f, 0.5f };
-	Matrix2x2<float> matB__times_two{ 2.0f, 8.0f, -16.0f, 1.0f };
-	std::cerr << a << std::endl;
-	std::cerr << matA << std::endl;
+	Matrix2x2<float> matB_times_two{ 2.0f, 8.0f, -16.0f, 1.0f };
 	CHECK_EQ(matB, matB_list);
 	Matrix2x2<float> matB_transposed{ 1.0 };
 	Matrix2x2<float> identity = Matrix2x2<float>::Identity();
@@ -31,9 +30,8 @@ int main()
 	CHECK_EQ(matB.Determinant(), 32.5f);
 	CHECK_EQ(identity * matA, matA);
 	CHECK_EQ(matB * 2.0f, 2.0f * matB);
-	CHECK_EQ(matB * 2.0f, matB__times_two);
+	CHECK_EQ(matB * 2.0f, matB_times_two);
 	CHECK_EQ(matB * 2.0f, matB + matB);
-	std::cerr << (matB * identity) << "\n" << matB << std::endl;
 	CHECK_EQ(matB * identity, matB);
 	CHECK_EQ(identity * matB, matB);
 	Matrix2x2<float> identity_transposed{Matrix2x2<float>::Identity()};
@@ -48,5 +46,24 @@ int main()
 	Matrix2x2<float> zero = Matrix2x2<float>::Zero();
 	CHECK(zero.IsZero(), "The zero matrix should have IsZero() == true.");
 	CHECK(zero.IsSingular(), "The zero matrix is singular.");
+	Matrix4x4<float> c{
+		{1, 0, 0, 0},
+		{0, 0, -1, 0},
+		{0, 1, 0, 0 },
+		{0, 0, 0, 1},
+	};
+	Matrix4x4<float> d{
+		{-1, 0, 0, 0},
+		{0, 1, 0, 0},
+		{0, 0, -1, 0},
+		{0, 0, 0, 1},
+	};
+	Matrix4x4<float> c_times_d{
+		{-1, 0, 0, 0},
+		{0, 0, -1, 0},
+		{0, -1, 0, 0},
+		{0, 0, 0, 1},
+	};
+	CHECK_EQ(c * d, c_times_d);
 	return EXIT_SUCCESS;
 }
