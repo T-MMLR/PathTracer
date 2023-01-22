@@ -18,14 +18,14 @@ namespace PT
 	class Matrix4x4
 	{
 	public:
-		explicit Matrix4x4() : m00{ 0 }, m01{ 0 }, m02{ 0 }, m03{ 0 }, m10{ 0 }, m11{ 0 }, m12{ 0 }, m13{ 0 }, m20{ 0 }, m21{ 0 }, m22{ 0 }, m23{ 0 }, m30{ 0 }, m31{ 0 }, m32{ 0 }, m33{ 0 } {}
-		explicit Matrix4x4(T s) : m00{ s }, m01{ s }, m02{ s }, m03{ s }, m10{ s }, m11{ s }, m12{ s }, m13{ s }, m20{ s }, m21{ s }, m22{ s }, m23{ s }, m30{ s }, m31{ s }, m32{ s }, m33{ s } {}
-		explicit Matrix4x4(T m00, T m10, T m20, T m30, T m01, T m11, T m21, T m31, T m02, T m12, T m22, T m32, T m03, T m13, T m23, T m33) : m00{ m00 }, m01{ m01 }, m02{ m02 }, m03{ m03 }, m10{ m10 }, m11{ m11 }, m12{ m12 }, m13{ m13 }, m20{ m20 }, m21{ m21 }, m22{ m22 }, m23{ m23 }, m30{ m30 }, m31{ m31 }, m32{ m32 }, m33{ m33 } {}
-		explicit Matrix4x4(const Vector4<T>& columnA, const Vector4<T>& columnB, const Vector4<T>& columnC, const Vector4<T>& columnD) : m00{ columnA.GetX() }, m01{ columnB.GetX() }, m02{ columnC.GetX() }, m03{ columnD.GetX() }, m10{ columnA.GetY() }, m11{ columnB.GetY() }, m12{ columnC.GetY() }, m13{ columnD.GetY() }, m20{ columnA.GetZ() }, m21{ columnB.GetZ() }, m22{ columnC.GetZ() }, m23{ columnD.GetZ() }, m30{ columnA.GetW() }, m31{ columnB.GetW() }, m32{ columnC.GetW() }, m33{ columnD.GetW() } {}
+		constexpr explicit Matrix4x4() : m00{ 0 }, m01{ 0 }, m02{ 0 }, m03{ 0 }, m10{ 0 }, m11{ 0 }, m12{ 0 }, m13{ 0 }, m20{ 0 }, m21{ 0 }, m22{ 0 }, m23{ 0 }, m30{ 0 }, m31{ 0 }, m32{ 0 }, m33{ 0 } {}
+		constexpr explicit Matrix4x4(T s) : m00{ s }, m01{ s }, m02{ s }, m03{ s }, m10{ s }, m11{ s }, m12{ s }, m13{ s }, m20{ s }, m21{ s }, m22{ s }, m23{ s }, m30{ s }, m31{ s }, m32{ s }, m33{ s } {}
+		constexpr explicit Matrix4x4(T m00, T m10, T m20, T m30, T m01, T m11, T m21, T m31, T m02, T m12, T m22, T m32, T m03, T m13, T m23, T m33) : m00{ m00 }, m01{ m01 }, m02{ m02 }, m03{ m03 }, m10{ m10 }, m11{ m11 }, m12{ m12 }, m13{ m13 }, m20{ m20 }, m21{ m21 }, m22{ m22 }, m23{ m23 }, m30{ m30 }, m31{ m31 }, m32{ m32 }, m33{ m33 } {}
+		constexpr explicit Matrix4x4(const Vector4<T>& columnA, const Vector4<T>& columnB, const Vector4<T>& columnC, const Vector4<T>& columnD) : m00{ columnA.GetX() }, m01{ columnB.GetX() }, m02{ columnC.GetX() }, m03{ columnD.GetX() }, m10{ columnA.GetY() }, m11{ columnB.GetY() }, m12{ columnC.GetY() }, m13{ columnD.GetY() }, m20{ columnA.GetZ() }, m21{ columnB.GetZ() }, m22{ columnC.GetZ() }, m23{ columnD.GetZ() }, m30{ columnA.GetW() }, m31{ columnB.GetW() }, m32{ columnC.GetW() }, m33{ columnD.GetW() } {}
 		// Copy constructor
-		Matrix4x4(const Matrix4x4<T>& m) : m00{ m.m00 }, m01{ m.m01 }, m02{ m.m02 }, m03{ m.m03 }, m10{ m.m10 }, m11{ m.m11 }, m12{ m.m12 }, m13{ m.m13 }, m20{ m.m20 }, m21{ m.m21 }, m22{ m.m22 }, m23{ m.m23 }, m30{ m.m30 }, m31{ m.m31 }, m32{ m.m32 }, m33{ m.m33 } {}
+		constexpr Matrix4x4(const Matrix4x4<T>& m) : m00{ m.m00 }, m01{ m.m01 }, m02{ m.m02 }, m03{ m.m03 }, m10{ m.m10 }, m11{ m.m11 }, m12{ m.m12 }, m13{ m.m13 }, m20{ m.m20 }, m21{ m.m21 }, m22{ m.m22 }, m23{ m.m23 }, m30{ m.m30 }, m31{ m.m31 }, m32{ m.m32 }, m33{ m.m33 } {}
 		// Move constructor, the parameter must be non-const since it steals the memory of the other object.
-		Matrix4x4(Matrix4x4<T>&& m) : m00{ m.m00 }, m01{ m.m01 }, m02{ m.m02 }, m03{ m.m03 }, m10{ m.m10 }, m11{ m.m11 }, m12{ m.m12 }, m13{ m.m13 }, m20{ m.m20 }, m21{ m.m21 }, m22{ m.m22 }, m23{ m.m23 }, m30{ m.m30 }, m31{ m.m31 }, m32{ m.m32 }, m33{ m.m33 } {
+		constexpr Matrix4x4(Matrix4x4<T>&& m) : m00{ m.m00 }, m01{ m.m01 }, m02{ m.m02 }, m03{ m.m03 }, m10{ m.m10 }, m11{ m.m11 }, m12{ m.m12 }, m13{ m.m13 }, m20{ m.m20 }, m21{ m.m21 }, m22{ m.m22 }, m23{ m.m23 }, m30{ m.m30 }, m31{ m.m31 }, m32{ m.m32 }, m33{ m.m33 } {
 			m.m00 = 0;
 			m.m01 = 0;
 			m.m02 = 0;

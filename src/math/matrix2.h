@@ -18,14 +18,14 @@ namespace PT
 	class Matrix2x2
 	{
 	public:
-		explicit Matrix2x2() : m00{ 0 }, m01{ 0 }, m10{ 0 }, m11{ 0 } {}
-		explicit Matrix2x2(T s) : m00{ s }, m01{ s }, m10{ s }, m11{ s } {}
-		explicit Matrix2x2(T m00, T m10, T m01, T m11) : m00{ m00 }, m01{ m01 }, m10{ m10 }, m11{ m11 } {}
-		explicit Matrix2x2(const Vector2<T>& columnA, const Vector2<T>& columnB) : m00{ columnA.GetX() }, m01{ columnB.GetX() }, m10{ columnA.GetY() }, m11{ columnB.GetY() } {}
+		constexpr explicit Matrix2x2() : m00{ 0 }, m01{ 0 }, m10{ 0 }, m11{ 0 } {}
+		constexpr explicit Matrix2x2(T s) : m00{ s }, m01{ s }, m10{ s }, m11{ s } {}
+		constexpr explicit Matrix2x2(T m00, T m10, T m01, T m11) : m00{ m00 }, m01{ m01 }, m10{ m10 }, m11{ m11 } {}
+		constexpr explicit Matrix2x2(const Vector2<T>& columnA, const Vector2<T>& columnB) : m00{ columnA.GetX() }, m01{ columnB.GetX() }, m10{ columnA.GetY() }, m11{ columnB.GetY() } {}
 		// Copy constructor
-		Matrix2x2(const Matrix2x2<T>& m) : m00{ m.m00 }, m01{ m.m01 }, m10{ m.m10 }, m11{ m.m11 } {}
+		constexpr Matrix2x2(const Matrix2x2<T>& m) : m00{ m.m00 }, m01{ m.m01 }, m10{ m.m10 }, m11{ m.m11 } {}
 		// Move constructor, the parameter must be non-const since it steals the memory of the other object.
-		Matrix2x2(Matrix2x2<T>&& v) : m00{ v.m00 }, m01{ v.m01 }, m10{ v.m10 }, m11{ v.m11 } {
+		constexpr Matrix2x2(Matrix2x2<T>&& v) : m00{ v.m00 }, m01{ v.m01 }, m10{ v.m10 }, m11{ v.m11 } {
 			v.m00 = 0;
 			v.m01 = 0;
 			v.m10 = 0;

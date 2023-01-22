@@ -20,10 +20,15 @@ namespace PT
 	public:
 		explicit Camera(std::shared_ptr<SceneNode> node, Matrix4x4<Real> projectionMatrix) : node{std::move(node)}, projectionMatrix{
 			std::move(projectionMatrix)
-		} {}
+		}
+		{
+			CHECK(this->node != nullptr, "The camera's node shouldn't be null.");
+		}
 
 		[[nodiscard]] std::shared_ptr<SceneNode> GetNode() const;
 		[[nodiscard]] Matrix4x4<Real> GetProjectionMatrix() const;
+		
+		friend std::ostream& operator<<(std::ostream& os, const Camera& c);
 	private:
 		std::shared_ptr<SceneNode> node;
 		Matrix4x4<Real> projectionMatrix;

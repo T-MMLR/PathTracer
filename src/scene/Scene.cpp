@@ -55,10 +55,8 @@ void Scene::Render(size_t cameraIndex, Film* film)
 			CHECK(ndc_x >= -1 && ndc_x <= 1, "NDC x coordinate should be in [-1 ; 1].");
 			Real ndc_y = -(normalized_y * 2 - 1);
 			CHECK(ndc_y >= -1 && ndc_y <= 1, "NDC y coordinate should be in [-1 ; 1].");
-			// TODO : add GetXYZ() to Vector4, GetXY() to Vector3
 			// TODO : add GetColumn(size_t index_column) and GetRow(size_t index_row) to Matrix2x2, Matrix3x3 and Matrix4x4
 			// TODO : add GetPosition() to SceneNode
-			// TODO : add constexpr to Matrix2x2, Matrix3x3 and Matrix4x4 and Ray constructors
 			// TODO : add shape ID and store in scene cache
 
 			// -1 to move forward in right-handed coordinate system
@@ -113,7 +111,7 @@ std::ostream& PT::operator<<(std::ostream& os, const Scene& m)
 		for (size_t i = 0; i < m.GetNumCameras(); i++)
 		{
 			const Camera& camera = m.GetCamera(i);
-			os << " [" << i << "] Camera (" << camera.GetNode()->GetName() << ") " << camera.GetProjectionMatrix() << "\n";
+			os << " [" << i << "] " << camera << "\n";
 		}
 	}
 	else

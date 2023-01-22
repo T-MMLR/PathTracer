@@ -3,8 +3,6 @@
 
 #pragma once
 
-#include <type_traits> // std::enable_if_t, std::is_arithmetic
-
 #include "math/vector.h"
 #include "PathTracer.h"
 #include "check.h"
@@ -16,7 +14,9 @@ namespace PT
 
 	struct RayHit
 	{
-		explicit RayHit(Real tValue, Vector3<Real> hitPosition, Vector3<Real> hitNormal, Vector2<Real> uv, SceneNode* hitNode, std::shared_ptr<Shape> hitShape) : tValue{ tValue }, HitPosition{ hitPosition }, HitNormal{ hitNormal }, UV{ uv }, HitNode{ hitNode }, HitShape{ hitShape } {}
+		explicit RayHit(Real tValue, Vector3<Real> hitPosition, Vector3<Real> hitNormal, Vector2<Real> uv, SceneNode* hitNode, std::shared_ptr<Shape> hitShape) : tValue{ tValue }, HitPosition{
+			std::move(hitPosition)
+		}, HitNormal{std::move(hitNormal)}, UV{std::move(uv)}, HitNode{ hitNode }, HitShape{std::move(hitShape)} {}
 
 		static RayHit NoHit()
 		{
@@ -40,7 +40,7 @@ namespace PT
 		SceneNode* HitNode;
 		std::shared_ptr<Shape> HitShape;
 	private:
-		RayHit() : tValue{ -1 }, HitPosition{}, HitNormal{}, HitNode{nullptr}, HitShape{nullptr} {}
+		constexpr RayHit() : tValue{ -1 }, HitPosition{}, HitNormal{}, HitNode{nullptr}, HitShape{nullptr} {}
 	};
 
 	// Only allow arithmetic types for T : integral types (including bool) and floating point types. Needs a dummy type (bool) + value (true) so that it compiles.
@@ -49,22 +49,22 @@ namespace PT
 	class Ray
 	{
 	public:
-		Ray(const Vector3<T>& origin, const Vector3<T>& normalizedDirection) : origin{ origin }, normalizedDirection(normalizedDirection)
+		constexpr Ray(const Vector3<T>& origin, const Vector3<T>& normalizedDirection) : origin{ origin }, normalizedDirection(normalizedDirection)
 		{
 			CHECK(normalizedDirection.IsNormalized(), "The ray direction should be normalized.");
 		}
 
-		Vector3<T> GetOrigin() const
+		constexpr Vector3<T> GetOrigin() const
 		{
 			return origin;
 		}
 
-		Vector3<T> GetNormalizedDirection() const
+		constexpr Vector3<T> GetNormalizedDirection() const
 		{
 			return normalizedDirection;
 		}
 
-		Vector3<T> operator()(T tValue) const
+		constexpr Vector3<T> operator()(T tValue) const
 		{
 			return origin + normalizedDirection * tValue;
 		}

@@ -18,14 +18,14 @@ namespace PT
 	class Matrix3x3
 	{
 	public:
-		explicit Matrix3x3() : m00{ 0 }, m01{ 0 }, m02{ 0 }, m10{ 0 }, m11{ 0 }, m12{ 0 }, m20{ 0 }, m21{ 0 }, m22{ 0 } {};
-		explicit Matrix3x3(T s) : m00{ s }, m01{ s }, m02{ s }, m10{ s }, m11{ s }, m12{ s }, m20{ s }, m21{ s }, m22{ s } {};
-		explicit Matrix3x3(T m00, T m10, T m20, T m01, T m11, T m21, T m02, T m12, T m22) : m00{ m00 }, m01{ m01 }, m02{ m02 }, m10{ m10 }, m11{ m11 }, m12{ m12 }, m20{ m20 }, m21{ m21 }, m22{ m22 } {};
-		explicit Matrix3x3(const Vector3<T>& columnA, const Vector3<T>& columnB, const Vector3<T>& columnC) : m00{ columnA.GetX() }, m01{ columnB.GetX() }, m02{ columnC.GetX() }, m10{ columnA.GetY() }, m11{ columnB.GetY() }, m12{ columnC.GetY() }, m20{ columnA.GetZ() }, m21{ columnB.GetZ() }, m22{ columnC.GetZ() } {};
+		constexpr explicit Matrix3x3() : m00{ 0 }, m01{ 0 }, m02{ 0 }, m10{ 0 }, m11{ 0 }, m12{ 0 }, m20{ 0 }, m21{ 0 }, m22{ 0 } {};
+		constexpr explicit Matrix3x3(T s) : m00{ s }, m01{ s }, m02{ s }, m10{ s }, m11{ s }, m12{ s }, m20{ s }, m21{ s }, m22{ s } {};
+		constexpr explicit Matrix3x3(T m00, T m10, T m20, T m01, T m11, T m21, T m02, T m12, T m22) : m00{ m00 }, m01{ m01 }, m02{ m02 }, m10{ m10 }, m11{ m11 }, m12{ m12 }, m20{ m20 }, m21{ m21 }, m22{ m22 } {};
+		constexpr explicit Matrix3x3(const Vector3<T>& columnA, const Vector3<T>& columnB, const Vector3<T>& columnC) : m00{ columnA.GetX() }, m01{ columnB.GetX() }, m02{ columnC.GetX() }, m10{ columnA.GetY() }, m11{ columnB.GetY() }, m12{ columnC.GetY() }, m20{ columnA.GetZ() }, m21{ columnB.GetZ() }, m22{ columnC.GetZ() } {};
 		// Copy constructor
-		Matrix3x3(const Matrix3x3<T>& m) : m00{ m.m00 }, m01{ m.m01 }, m02{ m.m02 }, m10{ m.m10 }, m11{ m.m11 }, m12{ m.m12 }, m20{ m.m20 }, m21{ m.m21 }, m22{ m.m22 } {};
+		constexpr Matrix3x3(const Matrix3x3<T>& m) : m00{ m.m00 }, m01{ m.m01 }, m02{ m.m02 }, m10{ m.m10 }, m11{ m.m11 }, m12{ m.m12 }, m20{ m.m20 }, m21{ m.m21 }, m22{ m.m22 } {};
 		// Move constructor, the parameter must be non-const since it steals the memory of the other object.
-		Matrix3x3(Matrix3x3<T>&& m) : m00{ m.m00 }, m01{ m.m01 }, m02{ m.m02 }, m10{ m.m10 }, m11{ m.m11 }, m12{ m.m12 }, m20{ m.m20 }, m21{ m.m21 }, m22{ m.m22 } {
+		constexpr Matrix3x3(Matrix3x3<T>&& m) : m00{ m.m00 }, m01{ m.m01 }, m02{ m.m02 }, m10{ m.m10 }, m11{ m.m11 }, m12{ m.m12 }, m20{ m.m20 }, m21{ m.m21 }, m22{ m.m22 } {
 			m.m00 = 0;
 			m.m01 = 0;
 			m.m02 = 0;

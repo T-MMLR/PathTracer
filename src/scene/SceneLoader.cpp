@@ -48,6 +48,10 @@ std::shared_ptr<Scene> PT::SceneLoader::LoadScene(const char* path) const
     if (!assimp_scene->HasCameras() || root_node == nullptr)
     {
         // TODO : generate default camera
+        // TODO : check if the identity matrix is the correct orientation for a camera facing world forward (-Z)
+        std::shared_ptr<SceneNode> default_camera_node = std::make_shared<SceneNode>("DEFAULT CAMERA NODE", nullptr, Matrix4x4<Real>::Identity(), root_node);
+        root_node->children.push_back(default_camera_node);
+        cameras.push_back(Camera{ default_camera_node, Matrix4x4<Real>::CreatePerspectiveMatrix(0.1f, 1000.0f, 90.0f) });
     }
     else
     {
@@ -91,11 +95,6 @@ std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiScene* scene, 
     }
 
     Matrix4x4<Real> matrix = ConvertAssimpMatrix(node->mTransformation);
-#ifdef _DEBUG
-    std::cout << "Loading node : " << name << std::endl;
-    std::cout << "Matrix to transform : " << node->mTransformation << std::endl;
-    std::cout << "Transformed matrix  : " << matrix << std::endl;
-#endif
     std::shared_ptr<SceneNode> scene_node = std::make_shared<SceneNode>(name, nullptr, matrix, parent);
 
     std::shared_ptr<Shape> shape = nullptr;
@@ -145,11 +144,9 @@ Camera SceneLoader::LoadCamera(const aiCamera* camera, const std::shared_ptr<Sce
     // This is an additional matrix that specifies a look-at transformation
     camera->GetCameraMatrix(camera_matrix);
 	Matrix4x4<Real> camera_matrix_converted = ConvertAssimpMatrix(camera_matrix);
-    std::cout << "Camera " << camera_node_name << " matrix : " << camera_matrix_converted  << ", " << camera_matrix << std::endl;
-    std::cout << camera_node->localTransform << " *= " << camera_matrix_converted << std::endl;
 	camera_node->localTransform *= camera_matrix_converted;
-    std::cout << "AFTER : " << camera_node->localTransform << std::endl;
-    return Camera{ camera_node, Matrix4x4<Real>::CreatePerspectiveMatrix(1.0f, 1000.0f, 45.0f) };
+    // TODO : add aspect ratio and horizontal FOV
+    return Camera{ camera_node, Matrix4x4<Real>::CreatePerspectiveMatrix(camera->mClipPlaneNear, camera->mClipPlaneFar, RadToDeg(camera->mHorizontalFOV)) };
 }
 
 /**
@@ -162,8 +159,6 @@ Matrix4x4<Real> SceneLoader::ConvertAssimpMatrix(const aiMatrix4x4& matrix) cons
     /*
      * Assimp stores the matrix elements in a row-major order.
      *
-     * TODO : swap rows and columns
-     *
      * The aN member variables (with N being either 0, 1, 2 or 3) represent the first row.
      * bN is the second row.
      * cN is the third row.
@@ -172,18 +167,10 @@ Matrix4x4<Real> SceneLoader::ConvertAssimpMatrix(const aiMatrix4x4& matrix) cons
      * The basis vectors i, j and k are stored in the first rows
      */
     return Matrix4x4<Real>{
-        /*{matrix.a1, matrix.a2, matrix.a3, matrix.a4}, // First column
-        { matrix.b1, matrix.b2, matrix.b3, matrix.b4 }, // Second column
-        { matrix.c1, matrix.c2, matrix.c3, matrix.c4 }, // Third column
-        { matrix.d1, matrix.d2, matrix.d3, matrix.d4 },*/
         {matrix.a1, matrix.b1, matrix.c1, matrix.d1}, // First column
         {matrix.a2, matrix.b2, matrix.c2, matrix.d2}, // Second column
         {matrix.a3, matrix.b3, matrix.c3, matrix.d3}, // Third column
         {matrix.a4, matrix.b4, matrix.c4, matrix.d4}, // Fourth column
-        /*{matrix.a1, matrix.a2, matrix.a3, matrix.d1}, // First column
-        { matrix.b1, matrix.b2, matrix.b3, matrix.d2 }, // Second column
-        { matrix.c1, matrix.c2, matrix.c3, matrix.d3 }, // Third column
-        { matrix.a4, matrix.b4, matrix.c4, matrix.d4 },*/
     };
 }
 

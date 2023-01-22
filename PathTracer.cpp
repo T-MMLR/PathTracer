@@ -7,7 +7,7 @@
 
 #define NOMINMAX
 
-#include <cstdlib>
+#include <cstdlib> // EXIT_SUCCESS, EXIT_FAILURE
 #include <cassert>
 #include <chrono>
 #include <windows.h>
@@ -397,6 +397,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
     if (scene == nullptr)
     {
         OutputDebugString("The scene could not be loaded.\n");
+        return EXIT_FAILURE;
     }
     else
     {

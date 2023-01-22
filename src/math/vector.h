@@ -322,6 +322,21 @@ namespace PT
 			return z;
 		}
 
+		[[nodiscard]] constexpr Vector2<T> GetXY() const
+		{
+			return new Vector2<T>{ x, y };
+		}
+
+		[[nodiscard]] constexpr Vector2<T> GetYZ() const
+		{
+			return new Vector2<T>{ y, z };
+		}
+
+		[[nodiscard]] constexpr Vector2<T> GetXZ() const
+		{
+			return new Vector2<T>{ x, z };
+		}
+
 		constexpr Vector3<T>& operator=(const Vector3<T>& v)
 		{
 			x = v.x;
@@ -595,6 +610,11 @@ namespace PT
 		constexpr T GetW() const
 		{
 			return w;
+		}
+
+		[[nodiscard]] constexpr Vector3<T> GetXYZ() const
+		{
+			return Vector3<T> {x, y, z};
 		}
 
 		constexpr Vector4<T>& operator=(const Vector4<T>& v)

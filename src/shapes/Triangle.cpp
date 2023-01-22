@@ -59,8 +59,6 @@ RayHit Triangle::Intersects(SceneNode& holderNode, const Ray<Real>& ray)
 	 *
 	 */
 
-	// TODO : transform points
-
 	// Swap points p2 and p1 from clock-wise to counter-clockwise for the algorithm
 	Vector3<Real> p0_world = holderNode.GetGlobalTransform().Transform(p0);
 	Vector3<Real> p1_world = holderNode.GetGlobalTransform().Transform(p2);
@@ -103,8 +101,8 @@ RayHit Triangle::Intersects(SceneNode& holderNode, const Ray<Real>& ray)
 	Real tValue = f * p0p2.Dot(q);
 	if (tValue > REAL_EPSILON)
 	{
-		// TODO : transform normal
-		return RayHit{ tValue, ray(tValue), this->normal0, Vector2<Real>{u, v}, &holderNode, shared_from_this() };
+		// TODO : transform normal by interpolating along u and v between the three normals
+		return RayHit{ tValue, ray(tValue), holderNode.GetGlobalTransform().Transform(this->normal0, false), Vector2<Real>{u, v}, &holderNode, shared_from_this() };
 	}
 	else
 	{
