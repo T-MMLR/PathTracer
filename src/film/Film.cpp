@@ -60,10 +60,13 @@ void Film::Resolve()
 	{
 		for (size_t y = 0; y < height; y++)
 		{
+			// The bitmap coordinate system have the origin in the top left corner, x axis pointing towards the right and y axis downwards
+			// TODO : this doesn't work
+			size_t linear_index_reversed = PixelCoordinatesToLinearIndex({ x, (height - 1) - y });
 			size_t linear_index = PixelCoordinatesToLinearIndex({ x, y });
-			accumulationBuffer[linear_index] /= static_cast<Real>(samplesPerPixel);
+			accumulationBuffer[linear_index_reversed] /= static_cast<Real>(samplesPerPixel);
 			// TODO : apply gamma correction
-			Vector3<Real> resolved_color = accumulationBuffer[linear_index];
+			Vector3<Real> resolved_color = accumulationBuffer[linear_index_reversed];
 			bgrBuffer[linear_index] = RGBToBGR(resolved_color);
 		}
 	}

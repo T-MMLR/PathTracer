@@ -51,7 +51,7 @@ std::shared_ptr<Scene> PT::SceneLoader::LoadScene(const char* path) const
         // TODO : check if the identity matrix is the correct orientation for a camera facing world forward (-Z)
         std::shared_ptr<SceneNode> default_camera_node = std::make_shared<SceneNode>("DEFAULT CAMERA NODE", nullptr, Matrix4x4<Real>::Identity(), root_node);
         root_node->children.push_back(default_camera_node);
-        cameras.push_back(Camera{ default_camera_node, Matrix4x4<Real>::CreatePerspectiveMatrix(0.1f, 1000.0f, 90.0f) });
+        cameras.emplace_back(default_camera_node, 0.1f, 1000.0f, 90.0f, 1.0f);
     }
     else
     {
@@ -146,7 +146,7 @@ Camera SceneLoader::LoadCamera(const aiCamera* camera, const std::shared_ptr<Sce
 	Matrix4x4<Real> camera_matrix_converted = ConvertAssimpMatrix(camera_matrix);
 	camera_node->localTransform *= camera_matrix_converted;
     // TODO : add aspect ratio and horizontal FOV
-    return Camera{ camera_node, Matrix4x4<Real>::CreatePerspectiveMatrix(camera->mClipPlaneNear, camera->mClipPlaneFar, RadToDeg(camera->mHorizontalFOV)) };
+    return Camera{ camera_node, camera->mClipPlaneNear, camera->mClipPlaneFar, RadToDeg(camera->mHorizontalFOV), 1.0f };
 }
 
 /**

@@ -380,6 +380,7 @@ namespace PT
 			Vector4<T> result;
 			if (applyTranslation)
 			{
+				// TODO : optimize this, either by manually computing 3x3 transformation or by optimizing the constructor
 				result = *this * Vector4<T>{v, 1};
 			}
 			else
@@ -469,12 +470,18 @@ namespace PT
 			return *this;
 		}
 
-		static Matrix4x4<T> CreatePerspectiveMatrix(T nearPlaneDistance, T farPlaneDistance, T horizontalFovDegrees)
+		static Matrix4x4<T> CreatePerspectiveMatrix(T nearPlaneDistance, T farPlaneDistance, T horizontalFovDegrees, T aspectRatio)
 		{
 			// 1/tan = cot
 			T s = 1 / tan(DegToRad(horizontalFovDegrees / 2));
+			/*// https://solarianprogrammer.com/2013/05/22/opengl-101-matrices-projection-view-model/
+			T top = nearPlaneDistance * std::tan(DegToRad(horizontalFovDegrees / 2));
+			T bottom = -top;
+			// T right = top * aspectRatio;
+			T right = (width * (top - bottom)) / height;
+			T left = -right;*/
 			return Matrix4x4<T> {
-				{s, 0, 0, 0}, // First column
+				{s / aspectRatio, 0, 0, 0}, // First column
 				{0, s, 0, 0}, // Second column
 				{0, 0, farPlaneDistance / (nearPlaneDistance- farPlaneDistance), (farPlaneDistance * nearPlaneDistance) / (nearPlaneDistance - farPlaneDistance) }, // Third column
 				{0, 0, -1, 0}, // Fourth column

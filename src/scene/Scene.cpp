@@ -24,6 +24,12 @@ size_t Scene::GetNumCameras() const
 	return cameras.size();
 }
 
+Camera& Scene::GetCamera(size_t index)
+{
+	CHECK(index < cameras.size(), "The camera index should be < cameras.size().");
+	return cameras[index];
+}
+
 const Camera& Scene::GetCamera(size_t index) const
 {
 	CHECK(index < cameras.size(), "The camera index should be < cameras.size().");
@@ -102,7 +108,7 @@ void Scene::Render(size_t cameraIndex, Film* film)
 
 
 
-std::ostream& PT::operator<<(std::ostream& os, const Scene& m)
+std::ostream& PT::operator<<(std::ostream& os, Scene& m)
 {
 	os << "Scene : " << m.GetName() << "\n";
 	if (m.HasCameras())
@@ -110,7 +116,7 @@ std::ostream& PT::operator<<(std::ostream& os, const Scene& m)
 		os << m.GetNumCameras() << " camera(s).\n";
 		for (size_t i = 0; i < m.GetNumCameras(); i++)
 		{
-			const Camera& camera = m.GetCamera(i);
+			Camera& camera = m.GetCamera(i);
 			os << " [" << i << "] " << camera << "\n";
 		}
 	}

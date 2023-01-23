@@ -163,6 +163,17 @@ void Update()
     hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, static_cast<void*>(film->GetBgrBuffer()));
 }
 
+static void UpdateCamerasRatio()
+{
+    Real aspect_ratio = g_ClientWidth / static_cast<Real>(g_ClientHeight);
+    for (size_t i = 0; i < scene->GetNumCameras(); i++)
+    {
+        Camera& camera = scene->GetCamera(i);
+        camera.SetAspectRatio(aspect_ratio);
+        camera.UpdateProjectionMatrix();
+    }
+}
+
 void Resize(uint32_t width, uint32_t height)
 {
     if (g_ClientWidth != width || g_ClientHeight != height)
@@ -179,7 +190,8 @@ void Resize(uint32_t width, uint32_t height)
         bgr_buffer = new uint32_t[g_ClientWidth * g_ClientHeight];
         std::fill_n(bgr_buffer, g_ClientWidth * g_ClientHeight, RGB(0, 100, 25));*/
         film->Resize(g_ClientWidth, g_ClientHeight);
-        hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, static_cast<void*>(film->GetBgrBuffer()));
+        UpdateCamerasRatio();
+    	hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, static_cast<void*>(film->GetBgrBuffer()));
     }
 }
 
@@ -365,7 +377,6 @@ void BindStdHandlesToConsole()
     std::cin.clear();
 }
 
-
 int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, _In_ PWSTR pCmdLine, _In_ int nCmdShow)
 {
     AllocConsole();
@@ -408,7 +419,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
 
     film = new Film{ g_ClientWidth , g_ClientHeight };
     hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, static_cast<void*>(film->GetBgrBuffer()));
-
+    UpdateCamerasRatio();
     g_IsInitialized = true;
 
     ::ShowWindow(g_hWnd, SW_SHOW);

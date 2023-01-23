@@ -27,6 +27,7 @@ namespace PT
 		[[nodiscard]] std::shared_ptr<SceneNode> GetRootNode() const;
 		[[nodiscard]] std::string GetName() const;
 		size_t GetNumCameras() const;
+		Camera& GetCamera(size_t index);
 		const Camera& GetCamera(size_t index) const;
 		size_t GetMainCameraIndex() const;
 		bool HasCameras() const;
@@ -35,7 +36,7 @@ namespace PT
 
 		static const std::string DEFAULT_SCENE_NAME;
 
-		friend std::ostream& operator<<(std::ostream& os, const Scene& m);
+		friend std::ostream& operator<<(std::ostream& os, Scene& m);
 	private:
 		std::string name;
 		std::shared_ptr<SceneNode> rootNode;
