@@ -246,7 +246,6 @@ namespace PT
 			T newM02 = m00 * m.m02 + m01 * m.m12 + m02 * m.m22;
 			T newM12 = m10 * m.m02 + m11 * m.m12 + m12 * m.m22;
 			T newM22 = m20 * m.m02 + m21 * m.m12 + m22 * m.m22;
-			// TODO : implement
 			return *this;
 		}
 

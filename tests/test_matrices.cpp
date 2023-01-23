@@ -65,5 +65,8 @@ int main()
 		{0, 0, 0, 1},
 	};
 	CHECK_EQ(c * d, c_times_d);
-	return EXIT_SUCCESS;
+	std::cout << Matrix4x4<float>::CreatePerspectiveMatrix(0.1f, 1000.0f, 10.0f, 1.0f) << std::endl;
+	std::cout << Matrix4x4<float>::CreatePerspectiveMatrix(0.1f, 1000.0f, 90.0f, 1.0f) << std::endl;
+	return -1;
+	// return EXIT_SUCCESS;
 }

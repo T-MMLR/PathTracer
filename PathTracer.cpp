@@ -44,9 +44,9 @@ using namespace Microsoft::WRL;
 // Use WARP adapter
 bool g_UseWarp = false;
 
-uint32_t g_ClientWidth = 1280;
+uint32_t g_ClientWidth = 500;
 
-uint32_t g_ClientHeight = 720;
+uint32_t g_ClientHeight = 200;
 
 // Set to true once the DX12 objects have been initialized.
 bool g_IsInitialized = false;
@@ -305,6 +305,22 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
             case VK_ESCAPE:
                 ::PostQuitMessage(0);
                 break;
+            case VK_UP:
+            {
+                Camera& camera = scene->GetCamera(scene->GetMainCameraIndex());
+                camera.SetHorizontalFOV(camera.GetHorizontalFOV() * 1.5f);
+                camera.UpdateProjectionMatrix();
+                std::cout << "Horizontal FOV : " << camera.GetHorizontalFOV() << std::endl;
+            }
+                break;
+            case VK_DOWN:
+            {
+                Camera& camera2 = scene->GetCamera(scene->GetMainCameraIndex());
+                camera2.SetHorizontalFOV(camera2.GetHorizontalFOV() / 1.5f);
+                camera2.UpdateProjectionMatrix();
+                std::cout << "Horizontal FOV : " << camera2.GetHorizontalFOV() << std::endl;
+            }
+                break;
             case VK_RETURN:
                 if (alt)
                 {
@@ -403,7 +419,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
     ::GetWindowRect(g_hWnd, &g_WindowRect);
 
     SceneLoader loader{};
-    scene = loader.LoadScene(R"(C:\Users\timgo\Desktop\Cours Master\S2\Memoire\PathTracer\data\TestCameras2.gltf)");
+    scene = loader.LoadScene(R"(C:\Users\timgo\Desktop\Cours Master\S2\Memoire\PathTracer\data\TestCamera.gltf)");
     OutputDebugString("Loaded scene.\n");
     if (scene == nullptr)
     {

@@ -108,8 +108,7 @@ void SceneNode::UpdateGlobalTransformDownwards()
 	}
 	else
 	{
-		std::cout << "Node : " << GetName() << ", " << localTransform << "*" << parent->GetGlobalTransform() << std::endl;
-		globalTransform = localTransform * parent->GetGlobalTransform();
+		globalTransform = parent->GetGlobalTransform() * localTransform;
 	}
 
 	if (!IsLeafNode())
@@ -135,11 +134,14 @@ std::ostream& PT::operator<<(std::ostream& os, const SceneNode& m)
 	{
 		os << "No shape.\n";
 	}
-	os << "(" << m.GetNumChildren() << " child node(s)) {\n";
-	for (unsigned int i = 0; i < m.GetNumChildren(); i++)
+	if (!m.IsLeafNode())
 	{
-		os << *m.GetChild(i) << "\n";
+		os << "(" << m.GetNumChildren() << " child node(s)) {\n";
+		for (unsigned int i = 0; i < m.GetNumChildren(); i++)
+		{
+			os << *m.GetChild(i) << "\n";
+		}
+		os << "}";
 	}
-	os << "}";
 	return os;
 }

@@ -59,14 +59,17 @@ void Scene::Render(size_t cameraIndex, Film* film)
 			Real normalized_y = y / static_cast<Real>(film->GetHeight() - 1);
 			Real ndc_x = normalized_x * 2 - 1;
 			CHECK(ndc_x >= -1 && ndc_x <= 1, "NDC x coordinate should be in [-1 ; 1].");
-			Real ndc_y = -(normalized_y * 2 - 1);
+			Real ndc_y = normalized_y * 2 - 1;
 			CHECK(ndc_y >= -1 && ndc_y <= 1, "NDC y coordinate should be in [-1 ; 1].");
+			/*Real progress = ((x * film->GetHeight() + y) / static_cast<Real>((film->GetWidth() - 1) * (film->GetHeight() - 1))) * 100;
+			// Move back at the beginning of the line
+			std::cout << "\r" << progress << "%" << std::flush;*/
 			// TODO : add GetColumn(size_t index_column) and GetRow(size_t index_row) to Matrix2x2, Matrix3x3 and Matrix4x4
 			// TODO : add GetPosition() to SceneNode
 			// TODO : add shape ID and store in scene cache
 
 			// -1 to move forward in right-handed coordinate system
-			Vector4<Real> viewport_position{ ndc_x, ndc_y, 1, 8};
+			Vector4<Real> viewport_position{ ndc_x * (camera.GetFarPlaneDistance() - camera.GetNearPlaneDistance()), ndc_y * (camera.GetFarPlaneDistance() - camera.GetNearPlaneDistance()), camera.GetFarPlaneDistance() + camera.GetNearPlaneDistance(), camera.GetFarPlaneDistance() - camera.GetNearPlaneDistance() };
 			// Pixel position in view/camera space
 			Vector4<Real> view_position = camera.GetProjectionMatrix().Inverse() * viewport_position;
 			if (!Equals(view_position.GetW(), static_cast<Real>(0)))

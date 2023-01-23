@@ -47,11 +47,11 @@ std::shared_ptr<Scene> PT::SceneLoader::LoadScene(const char* path) const
     std::vector<Camera> cameras{};
     if (!assimp_scene->HasCameras() || root_node == nullptr)
     {
-        // TODO : generate default camera
         // TODO : check if the identity matrix is the correct orientation for a camera facing world forward (-Z)
+        OutputDebugString("Warning : no camera found in the file, creating a default one.");
         std::shared_ptr<SceneNode> default_camera_node = std::make_shared<SceneNode>("DEFAULT CAMERA NODE", nullptr, Matrix4x4<Real>::Identity(), root_node);
         root_node->children.push_back(default_camera_node);
-        cameras.emplace_back(default_camera_node, 0.1f, 1000.0f, 90.0f, 1.0f);
+        cameras.emplace_back(default_camera_node, Camera::DEFAULT_NEAR_PLANE_DISTANCE, Camera::DEFAULT_FAR_PLANE_DISTANCE, Camera::DEFAULT_HORIZONTAL_FOV, 1.0f);
     }
     else
     {
@@ -95,6 +95,7 @@ std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiScene* scene, 
     }
 
     Matrix4x4<Real> matrix = ConvertAssimpMatrix(node->mTransformation);
+    std::cout << name << " : " << node->mTransformation << std::endl;
     std::shared_ptr<SceneNode> scene_node = std::make_shared<SceneNode>(name, nullptr, matrix, parent);
 
     std::shared_ptr<Shape> shape = nullptr;
@@ -144,9 +145,9 @@ Camera SceneLoader::LoadCamera(const aiCamera* camera, const std::shared_ptr<Sce
     // This is an additional matrix that specifies a look-at transformation
     camera->GetCameraMatrix(camera_matrix);
 	Matrix4x4<Real> camera_matrix_converted = ConvertAssimpMatrix(camera_matrix);
-	camera_node->localTransform *= camera_matrix_converted;
-    // TODO : add aspect ratio and horizontal FOV
-    return Camera{ camera_node, camera->mClipPlaneNear, camera->mClipPlaneFar, RadToDeg(camera->mHorizontalFOV), 1.0f };
+	// camera_node->localTransform *= camera_matrix_converted;
+    // The FOV from Assimp is half the FOV
+    return Camera{ camera_node, camera->mClipPlaneNear, camera->mClipPlaneFar, RadToDeg(camera->mHorizontalFOV * 2), 1.0f };
 }
 
 /**
