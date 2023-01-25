@@ -102,7 +102,7 @@ RayHit Triangle::Intersects(SceneNode& holderNode, const Ray<Real>& ray)
 	if (tValue > REAL_EPSILON)
 	{
 		// TODO : transform normal by interpolating along u and v between the three normals
-		return RayHit{ tValue, ray(tValue), holderNode.GetGlobalTransform().Transform(this->normal0, false), Vector2<Real>{u, v}, &holderNode, shared_from_this() };
+		return RayHit{ tValue, ray(tValue), holderNode.GetGlobalTransform().Transform(InterpolateNormal(u, v).AsNormalized(), false), Vector2<Real>{u, v}, &holderNode, shared_from_this() };
 	}
 	else
 	{
@@ -146,4 +146,16 @@ Vector3<Real> Triangle::GetNormal1() const
 Vector3<Real> Triangle::GetNormal2() const
 {
 	return normal2;
+}
+
+Vector3<Real> Triangle::InterpolateNormal(Real u, Real v) const
+{
+	Real w = 1 - u - v;
+	CHECK(Equals(u + v + w, static_cast<Real>(1)), "u + v + w should be equal to 1.");
+	return normal0 * w + u * normal2 + v * normal1;
+}
+
+Vector3<Real> Triangle::InterpolateNormal(const Vector2<Real> uv) const
+{
+	return InterpolateNormal(uv.GetX(), uv.GetY());
 }

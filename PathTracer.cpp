@@ -46,7 +46,7 @@ bool g_UseWarp = false;
 
 uint32_t g_ClientWidth = 500;
 
-uint32_t g_ClientHeight = 200;
+uint32_t g_ClientHeight = 400;
 
 // Set to true once the DX12 objects have been initialized.
 bool g_IsInitialized = false;
@@ -293,6 +293,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
             }
             // EndPaint(hwnd, &ps);
             ReleaseDC(hwnd, hdc);
+            InvalidateRect(hwnd, NULL, FALSE);
         }
             break;
         case WM_SYSKEYDOWN:
@@ -419,7 +420,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
     ::GetWindowRect(g_hWnd, &g_WindowRect);
 
     SceneLoader loader{};
-    scene = loader.LoadScene(R"(C:\Users\timgo\Desktop\Cours Master\S2\Memoire\PathTracer\data\TestCamera.gltf)");
+    scene = loader.LoadScene(R"(C:\Users\timgo\Desktop\Cours Master\S2\Memoire\PathTracer\data\TestSmoothNormals.gltf)");
     OutputDebugString("Loaded scene.\n");
     if (scene == nullptr)
     {
@@ -433,7 +434,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
         OutputDebugString(strstream.str().c_str());
     }
 
-    film = new Film{ g_ClientWidth , g_ClientHeight };
+    film = new Film{ g_ClientWidth , g_ClientHeight, 1 };
     hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, static_cast<void*>(film->GetBgrBuffer()));
     UpdateCamerasRatio();
     g_IsInitialized = true;

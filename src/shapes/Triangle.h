@@ -56,6 +56,8 @@ namespace PT
 		Vector3<Real> GetNormal0() const;
 		Vector3<Real> GetNormal1() const;
 		Vector3<Real> GetNormal2() const;
+		Vector3<Real> InterpolateNormal(Real u, Real v) const;
+		Vector3<Real> InterpolateNormal(const Vector2<Real> uv) const;
 
 	private:
 		Vector3<Real> p0;

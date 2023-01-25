@@ -375,6 +375,7 @@ namespace PT
 			return Vector4<T> {m00* v.GetX() + m01 * v.GetY() + m02 * v.GetZ() + m03 * v.GetW(), m10* v.GetX() + m11 * v.GetY() + m12 * v.GetZ() + m13 * v.GetW(), m20* v.GetX() + m21 * v.GetY() + m22 * v.GetZ() + m23 * v.GetW(), m30 * v.GetX() + m31 * v.GetY() + m32 * v.GetZ() + m33 * v.GetW()};
 		}
 
+		// TODO : add TransformNormal
 		constexpr Vector3<T> Transform(const Vector3<T>& v, bool applyTranslation = true) const
 		{
 			Vector4<T> result;

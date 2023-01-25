@@ -56,6 +56,11 @@ namespace PT
 			return Equals(x, static_cast<T>(0)) && Equals(y, static_cast<T>(0));
 		}
 
+		constexpr bool IsStrictlyPositive() const
+		{
+			return x > 0 && y > 0;
+		}
+
 		constexpr Vector2<T> AsNormalized() const
 		{
 			CHECK(!Equals(SqrLength(), static_cast<T>(0)), "Can't normalize a 0 length vector.");
@@ -289,6 +294,11 @@ namespace PT
 		constexpr bool IsZero() const
 		{
 			return Equals(x, static_cast<T>(0)) && Equals(y, static_cast<T>(0)) && Equals(z, static_cast<T>(0));
+		}
+
+		constexpr bool IsStrictlyPositive() const
+		{
+			return x > 0 && y > 0 && z > 0;
 		}
 
 		constexpr Vector3<T> AsNormalized() const
@@ -581,6 +591,11 @@ namespace PT
 			return Equals(x, static_cast<T>(0)) && Equals(y, static_cast<T>(0)) && Equals(z, static_cast<T>(0)) && Equals(w, static_cast<T>(0));
 		}
 
+		constexpr bool IsStrictlyPositive() const
+		{
+			return x > 0 && y > 0 && z > 0 && w > 0;
+		}
+
 		constexpr Vector4<T> AsNormalized() const
 		{
 			CHECK(!Equals(SqrLength(), static_cast<T>(0)), "Can't normalize a 0 length vector.");
@@ -615,6 +630,12 @@ namespace PT
 		[[nodiscard]] constexpr Vector3<T> GetXYZ() const
 		{
 			return Vector3<T> {x, y, z};
+		}
+
+		constexpr Vector3<T> DivideByW() const
+		{
+			CHECK(!Equals(w, 0), "Can't divide by w, because it is zero.");
+			return Vector3<T> {x / w, y / w, z / w };
 		}
 
 		constexpr Vector4<T>& operator=(const Vector4<T>& v)

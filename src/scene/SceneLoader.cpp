@@ -95,7 +95,6 @@ std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiScene* scene, 
     }
 
     Matrix4x4<Real> matrix = ConvertAssimpMatrix(node->mTransformation);
-    std::cout << name << " : " << node->mTransformation << std::endl;
     std::shared_ptr<SceneNode> scene_node = std::make_shared<SceneNode>(name, nullptr, matrix, parent);
 
     std::shared_ptr<Shape> shape = nullptr;
@@ -195,9 +194,13 @@ std::shared_ptr<CompoundShape> SceneLoader::LoadMesh(const aiMesh* mesh) const
         aiVector3D vertex0 = mesh->mVertices[index0];
         aiVector3D vertex1 = mesh->mVertices[index1];
         aiVector3D vertex2 = mesh->mVertices[index2];
+        aiVector3D normal0 = mesh->mNormals[index0];
+        aiVector3D normal1 = mesh->mNormals[index1];
+        aiVector3D normal2 = mesh->mNormals[index2];
 
         // Computes normal from cross product of edge vectors
-        triangles[i] = std::make_shared<Triangle>(Vector3<Real>{vertex0.x, vertex0.y, vertex0.z}, Vector3<Real>{vertex1.x, vertex1.y, vertex1.z}, Vector3<Real>{vertex2.x, vertex2.y, vertex2.z});
+        triangles[i] = std::make_shared<Triangle>(Vector3<Real>{vertex0.x, vertex0.y, vertex0.z}, Vector3<Real>{vertex1.x, vertex1.y, vertex1.z}, Vector3<Real>{vertex2.x, vertex2.y, vertex2.z},
+            Vector3<Real>{normal0.x, normal0.y, normal0.z}.AsNormalized(), Vector3<Real>{normal1.x, normal1.y, normal1.z}.AsNormalized(), Vector3<Real>{normal2.x, normal2.y, normal2.z}.AsNormalized());
     }
     return std::make_shared<CompoundShape>(triangles);
 }
