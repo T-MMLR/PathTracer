@@ -35,8 +35,9 @@ namespace PT
 		Real GetAspectRatio() const;
 		size_t GetSamplesPerPixel() const;
 		[[nodiscard]] std::pair<size_t, size_t> NormalizedCoordinatesToPixel(Vector2<Real> normalizedCoordinates) const;
-		// TODO : perform gamma correctionsSSS
+		// TODO : perform gamma correction
 		void Resolve();
+		void Clear();
 		[[nodiscard]] uint32_t* GetBgrBuffer() const;
 
 		// TODO : move to a color file

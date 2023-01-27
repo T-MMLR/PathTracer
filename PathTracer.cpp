@@ -60,6 +60,7 @@ RECT g_WindowRect;
 static Film* film = nullptr;
 static std::shared_ptr<Scene> scene = nullptr;
 static HANDLE hBitmap = 0;
+static std::thread *render_thread = nullptr;
 
 
 // By default, use windowed mode.
@@ -127,8 +128,52 @@ HWND CreateWindow(const wchar_t* windowClassName, HINSTANCE hInst,
 
     return hWnd;
 }
+static std::atomic_bool needs_re_render{true};
 
+void ReRender()
+{
+    needs_re_render = true;
+    needs_re_render.notify_one();
+}
 
+static void StartRenderThread()
+{
+    std::cout << "Starting new render thread." << std::endl;
+    render_thread = new std::thread([&]()
+		{
+            std::mutex mutex;
+            std::condition_variable cv;
+            while (true)
+            {
+                std::cout << "Waiting for needs_re_render." << std::endl;
+                // std::unique_lock lock(mutex);
+                needs_re_render.wait(true);
+                {
+                    std::cout << "Re-render." << std::endl;
+                	// Apply camera changes
+                    Camera& camera = scene->GetCamera(scene->GetMainCameraIndex());
+                    if (camera.IsDirty())
+                    {
+						scene->GetCamera(scene->GetMainCameraIndex()).UpdateProjectionMatrix();
+                    }
+
+                    std::chrono::high_resolution_clock clock;
+                    auto t0 = clock.now();
+
+                    film->Clear();
+                    scene->Render(scene->GetMainCameraIndex(), film);
+                    auto t1 = clock.now();
+                    auto delta_time = t1 - t0;
+                    double elapsed_seconds = delta_time.count() * 1e-9;
+                    std::cout << "Render finished (thread id : " << std::this_thread::get_id() << ") : " << elapsed_seconds << "s." << std::endl;
+                    needs_re_render = false;
+                }
+            }
+        });
+    // TODO : handle join or detach
+    render_thread->detach();
+    ReRender();
+}
 
 
 void Update()
@@ -156,8 +201,9 @@ void Update()
         frameCounter = 0;
         elapsedSeconds = 0.0;
     }
-    const size_t main_camera_index = scene->GetMainCameraIndex();
-    scene->Render(main_camera_index, film);
+
+    // const size_t main_camera_index = scene->GetMainCameraIndex();
+    // scene->Render(main_camera_index, film);
     film->Resolve();
     DeleteObject(hBitmap);
     hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, static_cast<void*>(film->GetBgrBuffer()));
@@ -182,16 +228,10 @@ void Resize(uint32_t width, uint32_t height)
         g_ClientWidth = std::max(1u, width);
         g_ClientHeight = std::max(1u, height);
 
-        /*if (bgr_buffer != 0)
-        {
-            delete[] bgr_buffer;
-            DeleteObject(hBitmap);
-        }
-        bgr_buffer = new uint32_t[g_ClientWidth * g_ClientHeight];
-        std::fill_n(bgr_buffer, g_ClientWidth * g_ClientHeight, RGB(0, 100, 25));*/
         film->Resize(g_ClientWidth, g_ClientHeight);
         UpdateCamerasRatio();
     	hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, static_cast<void*>(film->GetBgrBuffer()));
+        ReRender();
     }
 }
 
@@ -309,17 +349,17 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
             case VK_UP:
             {
                 Camera& camera = scene->GetCamera(scene->GetMainCameraIndex());
-                camera.SetHorizontalFOV(camera.GetHorizontalFOV() * 1.5f);
-                camera.UpdateProjectionMatrix();
+                camera.SetHorizontalFOV(Clamp(camera.GetHorizontalFOV() * 1.5f, static_cast<Real>(1), static_cast<Real>(180)));
                 std::cout << "Horizontal FOV : " << camera.GetHorizontalFOV() << std::endl;
+                ReRender();
             }
                 break;
             case VK_DOWN:
             {
                 Camera& camera2 = scene->GetCamera(scene->GetMainCameraIndex());
-                camera2.SetHorizontalFOV(camera2.GetHorizontalFOV() / 1.5f);
-                camera2.UpdateProjectionMatrix();
+                camera2.SetHorizontalFOV(Clamp(camera2.GetHorizontalFOV() / 1.5f, static_cast<Real>(1), static_cast<Real>(180)));
                 std::cout << "Horizontal FOV : " << camera2.GetHorizontalFOV() << std::endl;
+                ReRender();
             }
                 break;
             case VK_RETURN:
@@ -438,6 +478,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
     hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, static_cast<void*>(film->GetBgrBuffer()));
     UpdateCamerasRatio();
     g_IsInitialized = true;
+    StartRenderThread();
 
     ::ShowWindow(g_hWnd, SW_SHOW);
     MSG msg = {};

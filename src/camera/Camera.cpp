@@ -78,6 +78,11 @@ void Camera::SetAspectRatio(Real aspectRatio)
 	this->aspectRatio = aspectRatio;
 }
 
+bool Camera::IsDirty() const
+{
+	return dirty;
+}
+
 std::ostream& PT::operator<<(std::ostream& os, const Camera& c)
 {
 	os << "Camera(node = " << c.GetNode()->GetName() << ", projection matrix = " << c.GetProjectionMatrix() << ", near plane distance = " << c.GetNearPlaneDistance() << ", far plane distance = " << c.GetFarPlaneDistance() << ", horizontal FOV (degrees) = " << c.GetHorizontalFOV() << ", aspect ratio = " << c.GetAspectRatio() << ")";

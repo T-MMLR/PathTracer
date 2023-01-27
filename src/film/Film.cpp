@@ -105,9 +105,16 @@ void Film::Resolve()
 		}
 	}
 	// Clear buffer for next frame
-	std::fill_n(accumulationBuffer, width * height, DEFAULT_BUFFER_CLEAR_COLOR);
+	// TODO : manual clearing
+	// std::fill_n(accumulationBuffer, width * height, DEFAULT_BUFFER_CLEAR_COLOR);
 
 	// The lock is unlocked automatically
+}
+
+void Film::Clear()
+{
+	std::fill_n(accumulationBuffer, width * height, DEFAULT_BUFFER_CLEAR_COLOR);
+	std::fill_n(bgrBuffer, width * height, DEFAULT_BUFFER_BGR_COLOR);
 }
 
 uint32_t* Film::GetBgrBuffer() const

@@ -67,6 +67,7 @@ void Scene::Render(size_t cameraIndex, Film* film, AOV aov)
 	std::iota(std::begin(tile_indices_x), std::end(tile_indices_x), 0);
 	std::iota(std::begin(tile_indices_y), std::end(tile_indices_y), 0);
 
+	// std::for_each with parallel execution policy blocks until all threads are finished
 	std::for_each(std::execution::par, std::begin(tile_indices_x), std::end(tile_indices_x), [&](size_t tile_x)
 		{
 #else
@@ -88,7 +89,7 @@ void Scene::Render(size_t cameraIndex, Film* film, AOV aov)
 			const size_t tile_end_y = std::min((tile_y + 1) * Film::TILE_SIZE, film->GetHeight());
 
 			// TODO : https://github.com/TheCherno/RayTracing/issues/6
-
+				
 			for (size_t subframe_index = 0; subframe_index < film->GetSamplesPerPixel(); subframe_index++)
 			{
 				FilmTile tile{ tile_x * Film::TILE_SIZE, tile_y * Film::TILE_SIZE,  tile_end_x, tile_end_y };
