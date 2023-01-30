@@ -47,6 +47,7 @@ namespace PT
 
 		static constexpr uint32_t DEFAULT_BUFFER_BGR_COLOR{ RGB(0, 100, 25) };
 		static constexpr Vector3<Real> DEFAULT_BUFFER_CLEAR_COLOR{ 0 };
+		static constexpr Vector3<Real> ERROR_COLOR{ 255, 0, 255 };
 		static constexpr size_t TILE_SIZE{ 16 };
 	private:
 		size_t PixelCoordinatesToLinearIndex(size_t x, size_t y) const;

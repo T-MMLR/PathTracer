@@ -5,7 +5,7 @@
 
 namespace PT
 {
-	enum class AOV
+	enum class AOV : int
 	{
 		BEAUTY,
 		SHAPE_UV,
@@ -15,7 +15,24 @@ namespace PT
 		SHAPE_ID,
 		NODE_ID,
 		SCREEN_COORDINATES,
+		DEPTH,
+		AOV_NUM,
 	};
+
+	inline const char* AOV_NAMES[] = {
+		"Beauty",
+		"Shape parametric UV",
+		"UV",
+		"World space normals",
+		"World space position",
+		"Shape ID",
+		"Node ID",
+		"Screen coordinates",
+		"Depth",
+		"INVALID",
+	};
+
+	static_assert(std::size(AOV_NAMES) == static_cast<size_t>(AOV::AOV_NUM) + 1);
 } // namespace PT
 
 #endif

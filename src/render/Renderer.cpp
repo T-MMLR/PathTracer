@@ -16,6 +16,8 @@ Renderer::Renderer(size_t numThreads) : busyThreadsCount{0}
 	for (size_t thread_index = 0; thread_index < numThreads; thread_index++)
 	{
 		threadPool[thread_index] = std::thread{ RenderJob, thread_index, this };
+		// The threads are detached so that their resources are collected by the OS when the program terminates
+		threadPool[thread_index].detach();
 	}
 }
 

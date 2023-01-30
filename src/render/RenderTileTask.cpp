@@ -9,6 +9,32 @@ TaskId RenderTileTask::GetTaskId() const
 	return taskId;
 }
 
+Vector3<Real> RenderTileTask::PerPixel(const RayHit& hit, size_t pixel_x, size_t pixel_y, Real ndc_x, Real ndc_y) const
+{
+	switch (aov) {
+	case AOV::BEAUTY:
+		return Film::ERROR_COLOR;
+	case AOV::SHAPE_UV:
+		return Vector3<Real>{Clamp(hit.UV.GetX() * 255, static_cast<Real>(0), static_cast<Real>(255)), Clamp(hit.UV.GetY() * 255, static_cast<Real>(0), static_cast<Real>(255)), 0};
+	case AOV::UV:
+		return Film::ERROR_COLOR;
+	case AOV::WS_NORMALS:
+		return (((hit.HitNormal + Vector3<Real>{1}) / 2) * 255).Clamp(0, 255);
+	case AOV::WS_POSITION: 
+		return hit.HitPosition;
+	case AOV::SHAPE_ID:
+		return Film::ERROR_COLOR;
+	case AOV::NODE_ID:
+		return Film::ERROR_COLOR;
+	case AOV::SCREEN_COORDINATES:
+		return Vector3<Real>{Clamp(((ndc_x + 1) / 2) * 255, static_cast<Real>(0), static_cast<Real>(255)), Clamp(((ndc_y + 1) / 2) * 255, static_cast<Real>(0), static_cast<Real>(255)), 0};
+	case AOV::DEPTH:
+		return Vector3<Real>{Clamp(hit.tValue / camera.GetFarPlaneDistance(), static_cast<Real>(0), static_cast<Real>(1))};
+	}
+
+	return Film::ERROR_COLOR;
+}
+
 void RenderTileTask::operator()()
 {
 	FilmTile tile{ startX, startY, endX, endY};
@@ -52,7 +78,7 @@ void RenderTileTask::operator()()
 						std::uniform_real_distribution<Real> dis(0, 255);
 						// Screen coordinates : Vector3<Real>{ normalized_x * 255, normalized_y * 255, 0 };
 						// Random color per shape :*/
-						received_luminance = ((hit.HitNormal + Vector3<Real>{1}) / 2) * 255; // Vector3<Real>{ dis(mt), dis(mt), dis(mt) };// ((hit.HitNormal + Vector3<Real>{1}) / 2) * 255; // Vector3<Real>{ hit.UV.GetX() * 255, hit.UV.GetY() * 255, 0 };
+						received_luminance = PerPixel(hit, x, y, ndc_x, ndc_y); // ((hit.HitNormal + Vector3<Real>{1}) / 2) * 255; // Vector3<Real>{ dis(mt), dis(mt), dis(mt) };// ((hit.HitNormal + Vector3<Real>{1}) / 2) * 255; // Vector3<Real>{ hit.UV.GetX() * 255, hit.UV.GetY() * 255, 0 };
 					}
 					else
 					{

@@ -11,18 +11,20 @@ namespace PT
 {
 	using Wavelength = Real;
 
+	/**
+	 * \brief Constant for the start of the human visible wavelength spectrum (in nanometers).
+     */
+	constexpr Wavelength VISIBLE_WAVELENGTH_START{ 380 };
+	/**
+	 * \brief Constant for the end of the human visible wavelength spectrum (in nanometers).
+	 */
+	constexpr Wavelength VISIBLE_WAVELENGTH_END{ 780 };
+
 	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
 	class Spectrum
 	{
 	public:
-		/**
-		 * \brief Constant for the start of the human visible wavelength spectrum (in nanometers).
-		 */
-		static constexpr Wavelength VISIBLE_WAVELENGTH_START{ 380 };
-		/**
-		 * \brief Constant for the end of the human visible wavelength spectrum (in nanometers).
-		 */
-		static constexpr Wavelength VISIBLE_WAVELENGTH_END{ 780 };
+		
 	};
 } // namespace PT
 

@@ -81,6 +81,11 @@ namespace PT
 			return y;
 		}
 
+		constexpr Vector2<T> Clamp(T min, T max) const
+		{
+			return Vector2<T>{PT::Clamp<T>(x, min, max), PT::Clamp<T>(y, min, max)};
+		}
+
 		constexpr Vector2<T>& operator=(const Vector2<T>& v)
 		{
 			x = v.x;
@@ -342,6 +347,11 @@ namespace PT
 		[[nodiscard]] constexpr Vector2<T> GetXZ() const
 		{
 			return new Vector2<T>{ x, z };
+		}
+
+		constexpr Vector3<T> Clamp(T min, T max) const
+		{
+			return Vector3<T>{PT::Clamp<T>(x, min, max), PT::Clamp<T>(y, min, max), PT::Clamp<T>(z, min, max)};
 		}
 
 		constexpr Vector3<T>& operator=(const Vector3<T>& v)
@@ -631,6 +641,11 @@ namespace PT
 		{
 			CHECK(!Equals(w, 0), "Can't divide by w, because it is zero.");
 			return Vector3<T> {x / w, y / w, z / w };
+		}
+
+		constexpr Vector4<T> Clamp(T min, T max) const
+		{
+			return Vector4<T>{PT::Clamp<T>(x, min, max), PT::Clamp<T>(y, min, max), PT::Clamp<T>(z, min, max), PT::Clamp<T>(w, min, max)};
 		}
 
 		constexpr Vector4<T>& operator=(const Vector4<T>& v)

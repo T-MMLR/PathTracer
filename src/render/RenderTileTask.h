@@ -17,6 +17,8 @@ namespace PT
 		[[nodiscard]] TaskId GetTaskId() const;
 		void operator()();
 	private:
+		Vector3<Real> PerPixel(const RayHit& hit, size_t pixel_x, size_t pixel_y, Real ndc_x, Real ndc_y) const;
+	private:
 		static TaskId nextTaskId;
 		TaskId taskId;
 		Scene* scene;

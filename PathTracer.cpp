@@ -71,6 +71,8 @@ static bool isDraggingRectRenderRegion{false};
  */
 static bool useRegion{ false };
 
+static AOV currentAOV = AOV::BEAUTY;
+
 #define PARALLEL 1
 #if PARALLEL
 Renderer renderer;
@@ -246,7 +248,7 @@ static void ClearAndRender()
     {
         scene_main_camera.UpdateProjectionMatrix();
     }
-    renderer.RenderScene(scene.get(), scene_main_camera, film, useRegion ? std::optional<Bounds2<size_t>>{renderRegion} : std::nullopt);
+    renderer.RenderScene(scene.get(), scene_main_camera, film, useRegion ? std::optional<Bounds2<size_t>>{renderRegion} : std::nullopt, currentAOV);
 }
 
 void Resize(uint32_t width, uint32_t height)
@@ -278,7 +280,6 @@ void Resize(uint32_t width, uint32_t height)
             }
         }
     	ClearAndRender();
-        // TODO : check if render region is outside
     }
 }
 
@@ -472,6 +473,23 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
                 Camera& camera2 = scene->GetCamera(scene->GetMainCameraIndex());
                 camera2.SetHorizontalFOV(Clamp(camera2.GetHorizontalFOV() / 1.5f, static_cast<Real>(1), static_cast<Real>(180)));
                 std::cout << "Horizontal FOV : " << camera2.GetHorizontalFOV() << std::endl;
+                ClearAndRender();
+            }
+                break;
+            case VK_RIGHT:
+                currentAOV = static_cast<AOV>((static_cast<int>(currentAOV) + 1) % static_cast<int>(AOV::AOV_NUM));
+                std::cout << "Current AOV : " << AOV_NAMES[static_cast<size_t>(currentAOV)] << std::endl;
+                ClearAndRender();
+                break;
+            case VK_LEFT:
+            {
+                int aov_index = static_cast<int>(currentAOV) - 1;
+                if (aov_index < 0)
+                {
+                    aov_index = static_cast<int>(AOV::AOV_NUM) - 1;
+                }
+                currentAOV = static_cast<AOV>(aov_index);
+                std::cout << "Current AOV : " << AOV_NAMES[static_cast<size_t>(currentAOV)] << std::endl;
                 ClearAndRender();
             }
                 break;
