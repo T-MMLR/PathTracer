@@ -5,6 +5,7 @@
 
 #include <type_traits> // std::enable_if_t, std::is_arithmetic
 #include <vector>
+#include <optional>
 
 #include "math/common.h"
 #include "math/vector.h"
@@ -17,7 +18,7 @@ namespace PT
 	public:
 		constexpr explicit Bounds2(Vector2<T> origin, Vector2<T> size) : origin{origin}, size{size}
 		{
-			CHECK(size.IsStrictlyPositive(), "Bounds2 size must be strictly positive.");
+			// CHECK(size.IsStrictlyPositive(), "Bounds2 size must be strictly positive.");
 		}
 		// Copy constructor
 		constexpr Bounds2(const Bounds2<T>& b) : origin{ b.origin }, size{ b.size } {}
@@ -37,6 +38,11 @@ namespace PT
 			return size;
 		}
 
+		constexpr bool IsEmpty() const
+		{
+			return size.IsZero();
+		}
+
 		constexpr Vector2<T> GetCenter() const
 		{
 			return GetOrigin() + GetSize() / static_cast<T>(2);
@@ -47,6 +53,31 @@ namespace PT
 			return GetOrigin() + GetSize();
 		}
 
+		constexpr std::optional<Bounds2<T>> Intersection(const Bounds2<T> b) const
+		{
+			Vector2<T> cornerA = GetTopRightCorner();
+			Vector2<T> cornerB = b.GetTopRightCorner();
+			bool disjointX = GetOrigin().GetX() >= cornerB.GetX() || cornerA.GetX() < GetOrigin().GetX();
+
+			bool disjointY = GetOrigin().GetY() >= cornerB.GetY() || cornerA.GetY() < GetOrigin().GetY();
+
+			if (disjointX || disjointY)
+			{
+				std::cout << disjointX << ", " << disjointY << " : " << *this << ", " << b << std::endl;
+				return std::nullopt;
+			}
+
+			T start_x = std::max(GetOrigin().GetX(), b.GetOrigin().GetX());
+			T start_y = std::max(GetOrigin().GetY(), b.GetOrigin().GetY());
+			T end_x = std::min(cornerA.GetX(), cornerB.GetX());
+			T end_y = std::min(cornerA.GetY(), cornerB.GetY());
+			CHECK(start_x > 0 && start_x < end_x, "start_x should be positive and strictly inferior than end_x.");
+			CHECK(start_y > 0 && start_y < end_y, "start_y should be positive and strictly inferior than end_y.");
+			return Bounds2<T> {Vector2<T> {start_x, start_y}, Vector2<T> {end_x - start_x, end_y - start_y}};
+		}
+
+		// TODO : fix
+		/*
 		constexpr Bounds2<T> Extends(const Bounds2<T>& ... others)
 		{
 			size_t min_x = origin.GetX();
@@ -74,6 +105,13 @@ namespace PT
 				}
 			}
 			return Bounds2<T> {Vector2<T> {min_x, min_y}, Vector2<T> {max_x - min_x, max_y - min_y}};
+		}*/
+
+		constexpr Bounds2<T>& operator=(const Bounds2<T>& b)
+		{
+			origin = b.origin;
+			size = b.size;
+			return *this;
 		}
 
 		// TODO : add translate, rotate, ... either to this class or Matrix4x4

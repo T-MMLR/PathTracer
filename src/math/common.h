@@ -8,10 +8,10 @@
 namespace PT
 {
 	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
-	constexpr inline T DEG_2_RAD = std::numbers::pi_v<T> / static_cast<T>(180);
+	constexpr inline T DEG_2_RAD{ std::numbers::pi_v<T> / static_cast<T>(180) };
 
 	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
-	constexpr inline T RAD_2_DEG = static_cast<T>(180) / std::numbers::pi_v<T>;
+	constexpr inline T RAD_2_DEG{ static_cast<T>(180) / std::numbers::pi_v<T> };
 
 	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
 	constexpr T DegToRad(T degrees)

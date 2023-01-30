@@ -15,6 +15,7 @@
 #include "PathTracer.h"
 #include "shapes/Shape.h"
 #include "math/matrix4.h"
+#include "math/bounds.h"
 #include "util/Semaphore.h"
 #include "film/FilmTile.h"
 
@@ -38,14 +39,15 @@ namespace PT
 		// TODO : perform gamma correction
 		void Resolve();
 		void Clear();
+		Bounds2<size_t> GetBounds() const;
 		[[nodiscard]] uint32_t* GetBgrBuffer() const;
 
 		// TODO : move to a color file
 		static constexpr uint32_t RGBToBGR(Vector3<Real> rgb);
 
-		static constexpr uint32_t DEFAULT_BUFFER_BGR_COLOR = RGB(0, 100, 25);
-		static constexpr Vector3<Real> DEFAULT_BUFFER_CLEAR_COLOR = Vector3<Real>{ 0 };
-		static constexpr size_t TILE_SIZE = 16;
+		static constexpr uint32_t DEFAULT_BUFFER_BGR_COLOR{ RGB(0, 100, 25) };
+		static constexpr Vector3<Real> DEFAULT_BUFFER_CLEAR_COLOR{ 0 };
+		static constexpr size_t TILE_SIZE{ 16 };
 	private:
 		size_t PixelCoordinatesToLinearIndex(size_t x, size_t y) const;
 		

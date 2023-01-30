@@ -10,6 +10,7 @@
 #include <cstdlib> // EXIT_SUCCESS, EXIT_FAILURE
 #include <cassert>
 #include <chrono>
+#define NOMINMAX
 #include <windows.h>
 #include <wrl.h>
 
@@ -21,20 +22,11 @@
 #include <scene/SceneLoader.h>
 
 #include "math/vector.h"
+#include "math/bounds.h"
 #include "film/Film.h"
 #include "render/Renderer.h"
 
 using namespace PT;
-
-// TODO : NOMINMAX
-
-#if defined(min)
-#undef min
-#endif
-
-#if defined(max)
-#undef max
-#endif
 
 #if defined(CreateWindow)
 #undef CreateWindow
@@ -62,8 +54,29 @@ RECT g_WindowRect;
 static Film* film = nullptr;
 static std::shared_ptr<Scene> scene = nullptr;
 static HANDLE hBitmap = 0;
-// static std::thread *render_thread = nullptr;
+/**
+ * \brief Current render region (should be smaller or equal to film buffer), in pixel coordinates.
+ */
+static Bounds2<size_t> renderRegion{ Vector2<size_t>{0}, Vector2<size_t>{1} };
+/**
+ * \brief The rect that the user is creating by dragging the mouse while pressing the left mouse button.
+ */
+static RECT draggedRectRenderRegion;
+/**
+ * \brief Whether or not the user is creating a render region by dragging the mouse while pressing the left mouse button.
+ */
+static bool isDraggingRectRenderRegion{false};
+/**
+ * \brief Whether or not to render the scene to a region of th film buffer, specified in renderRegion.
+ */
+static bool useRegion{ false };
+
+#define PARALLEL 1
+#if PARALLEL
 Renderer renderer;
+#else
+Renderer renderer{1};
+#endif
 
 
 // By default, use windowed mode.
@@ -224,6 +237,18 @@ static void UpdateCamerasRatio()
     }
 }
 
+static void ClearAndRender()
+{
+    renderer.CancelRender();
+    renderer.WaitAndClearFilm(film);
+    Camera& scene_main_camera = scene->GetCamera(scene->GetMainCameraIndex());
+    if (scene_main_camera.IsDirty())
+    {
+        scene_main_camera.UpdateProjectionMatrix();
+    }
+    renderer.RenderScene(scene.get(), scene_main_camera, film, useRegion ? std::optional<Bounds2<size_t>>{renderRegion} : std::nullopt);
+}
+
 void Resize(uint32_t width, uint32_t height)
 {
     if (g_ClientWidth != width || g_ClientHeight != height)
@@ -235,9 +260,25 @@ void Resize(uint32_t width, uint32_t height)
         film->Resize(g_ClientWidth, g_ClientHeight);
         UpdateCamerasRatio();
     	hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, static_cast<void*>(film->GetBgrBuffer()));
-        renderer.CancelRender();
-        renderer.WaitAndClearFilm(film);
-        renderer.RenderScene(scene.get(), scene->GetCamera(scene->GetMainCameraIndex()), film);
+        if (useRegion)
+        {
+            std::optional<Bounds2<size_t>> corrected_bounds = film->GetBounds().Intersection(renderRegion);
+            if (corrected_bounds.has_value())
+            {
+                renderRegion = corrected_bounds.value();
+                draggedRectRenderRegion.right = renderRegion.GetTopRightCorner().GetX();
+                draggedRectRenderRegion.left = renderRegion.GetOrigin().GetX();
+                draggedRectRenderRegion.top = film->GetHeight() - renderRegion.GetOrigin().GetY() - 1;
+                draggedRectRenderRegion.bottom = film->GetHeight() - renderRegion.GetTopRightCorner().GetY() - 1;
+            }
+            else
+            {
+                std::cout << "No render region." << std::endl;
+                useRegion = false;
+            }
+        }
+    	ClearAndRender();
+        // TODO : check if render region is outside
     }
 }
 
@@ -335,12 +376,78 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
 
                 SelectObject(hdcMem, oldBitmap);
                 DeleteDC(hdcMem);
-
+                if (useRegion || isDraggingRectRenderRegion)
+                {
+                    HPEN pen = CreatePen(
+                        PS_DASH,
+                        0, // One pixel
+                        RGB(255, 0, 0)
+                    );
+                    SelectObject(hdc, GetStockObject(NULL_BRUSH));
+                    SelectObject(hdc, pen);
+                    Rectangle(hdc, draggedRectRenderRegion.left, draggedRectRenderRegion.top,
+                        draggedRectRenderRegion.right, draggedRectRenderRegion.bottom);
+                    
+                    DeleteObject(pen);
+                }
             }
             // EndPaint(hwnd, &ps);
             ReleaseDC(hwnd, hdc);
+            // Request re-draw
             InvalidateRect(hwnd, NULL, FALSE);
         }
+            break;
+        case WM_LBUTTONDOWN:
+            if (!isDraggingRectRenderRegion)
+            {
+                draggedRectRenderRegion.left = LOWORD(lParam);
+                draggedRectRenderRegion.bottom = HIWORD(lParam);
+                draggedRectRenderRegion.right = LOWORD(lParam);
+                draggedRectRenderRegion.top = HIWORD(lParam);
+                isDraggingRectRenderRegion = true;
+            }
+            break;
+        case WM_MOUSEMOVE:
+            if (isDraggingRectRenderRegion)
+            {
+                draggedRectRenderRegion.right = LOWORD(lParam);
+                draggedRectRenderRegion.top = HIWORD(lParam);
+            }
+            break;
+        case WM_LBUTTONUP:
+        {
+                if (isDraggingRectRenderRegion)
+                {
+                    int startX = draggedRectRenderRegion.left;
+                    int startY = draggedRectRenderRegion.bottom;
+                    int endX = LOWORD(lParam);
+                    int endY = HIWORD(lParam);
+                    draggedRectRenderRegion.right = endX;
+                    draggedRectRenderRegion.top = endY;
+
+                    size_t width = std::abs(endX - startX);
+                    size_t height = std::abs(endY - startY);
+
+                    isDraggingRectRenderRegion = false;
+
+                    if (width > 0 && height > 0)
+                    {
+                        // Flip y start coordinate
+                        size_t start_y = static_cast<size_t>(film->GetHeight()) - (std::min(startY, endY) + height - 1);
+                        renderRegion = Bounds2<size_t>{ Vector2<size_t>{static_cast<size_t>(std::min(startX, endX)), start_y }, Vector2<size_t>{width, height} };
+                        useRegion = true;
+                        ClearAndRender();
+                    }
+                    else
+                    {
+                        useRegion = false;
+                    }
+                }
+        }
+            break;
+        case WM_RBUTTONUP:
+            useRegion = false;
+            ClearAndRender();
             break;
         case WM_SYSKEYDOWN:
         case WM_KEYDOWN:
@@ -357,9 +464,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
                 Camera& camera = scene->GetCamera(scene->GetMainCameraIndex());
                 camera.SetHorizontalFOV(Clamp(camera.GetHorizontalFOV() * 1.5f, static_cast<Real>(1), static_cast<Real>(180)));
                 std::cout << "Horizontal FOV : " << camera.GetHorizontalFOV() << std::endl;
-                renderer.CancelRender();
-                renderer.WaitAndClearFilm(film);
-                renderer.RenderScene(scene.get(), scene->GetCamera(scene->GetMainCameraIndex()), film);
+                ClearAndRender();
             }
                 break;
             case VK_DOWN:
@@ -367,9 +472,7 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
                 Camera& camera2 = scene->GetCamera(scene->GetMainCameraIndex());
                 camera2.SetHorizontalFOV(Clamp(camera2.GetHorizontalFOV() / 1.5f, static_cast<Real>(1), static_cast<Real>(180)));
                 std::cout << "Horizontal FOV : " << camera2.GetHorizontalFOV() << std::endl;
-                renderer.CancelRender();
-                renderer.WaitAndClearFilm(film);
-                renderer.RenderScene(scene.get(), scene->GetCamera(scene->GetMainCameraIndex()), film);
+                ClearAndRender();
             }
                 break;
             case VK_RETURN:
@@ -488,7 +591,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
     hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, static_cast<void*>(film->GetBgrBuffer()));
     UpdateCamerasRatio();
     g_IsInitialized = true;
-    renderer.RenderScene(scene.get(), scene->GetCamera(scene->GetMainCameraIndex()), film);
+    ClearAndRender();
 
     ::ShowWindow(g_hWnd, SW_SHOW);
     MSG msg = {};

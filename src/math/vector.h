@@ -38,11 +38,10 @@ namespace PT
 			return x * x + y * y;
 		}
 
-		template<std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
+
 		constexpr T Length() const
 		{
 			// std::sqrt is overloaded, it chooses the appropriate type : float, double or long double.
-			// TODO : maybe remove enable_if, as the cast can solve the issue (it is necessary in case where an integral type is used).
 			return static_cast<T>(std::sqrt(SqrLength()));
 		}
 
@@ -278,11 +277,9 @@ namespace PT
 			return x * x + y * y + z * z;
 		}
 
-		template<std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
 		constexpr T Length() const
 		{
 			// std::sqrt is overloaded, it chooses the appropriate type : float, double or long double.
-			// TODO : maybe remove enable_if, as the cast can solve the issue (it is necessary in case where an integral type is used).
 			return static_cast<T>(std::sqrt(SqrLength()));
 		}
 
@@ -573,11 +570,9 @@ namespace PT
 			return x * x + y * y + z * z + w * w;
 		}
 
-		template<std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
 		constexpr T Length() const
 		{
 			// std::sqrt is overloaded, it chooses the appropriate type : float, double or long double.
-			// TODO : maybe remove enable_if, as the cast can solve the issue (it is necessary in case where an integral type is used).
 			return static_cast<T>(std::sqrt(SqrLength()));
 		}
 

@@ -116,6 +116,11 @@ void Film::Clear()
 	std::fill_n(bgrBuffer, width * height, DEFAULT_BUFFER_BGR_COLOR);
 }
 
+Bounds2<size_t> Film::GetBounds() const
+{
+	return Bounds2<size_t> {Vector2<size_t>{0}, Vector2<size_t>{GetWidth(), GetHeight()}};
+}
+
 uint32_t* Film::GetBgrBuffer() const
 {
 	return bgrBuffer;

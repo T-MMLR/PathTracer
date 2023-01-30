@@ -7,8 +7,10 @@
 #include <queue>
 #include <thread>
 #include <mutex>
+#include <optional>
 
 #include "render/RenderTileTask.h"
+#include "math/bounds.h"
 
 namespace PT
 {
@@ -22,7 +24,7 @@ namespace PT
 		void AddTask(const RenderTileTask& task);
 		size_t GetNumAwaitingTasks() const;
 		void WaitAndClearFilm(Film *film);
-		void RenderScene(Scene* scene, Camera& camera, Film* film, AOV aov = AOV::BEAUTY);
+		void RenderScene(Scene* scene, Camera& camera, Film* film, std::optional<Bounds2<size_t>> renderRegion, AOV aov = AOV::BEAUTY);
 	private:
 		RenderTileTask GetTaskBlocking();
 		static void RenderJob(size_t threadIndex, Renderer* renderer);

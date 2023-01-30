@@ -51,9 +51,9 @@ namespace PT
 		void SetAspectRatio(Real aspectRatio);
 		bool IsDirty() const;
 
-		static constexpr Real DEFAULT_HORIZONTAL_FOV = 90.0f;
-		static constexpr Real DEFAULT_NEAR_PLANE_DISTANCE = 0.1f;
-		static constexpr Real DEFAULT_FAR_PLANE_DISTANCE = 0.1f;
+		static constexpr Real DEFAULT_HORIZONTAL_FOV{ 90.0f };
+		static constexpr Real DEFAULT_NEAR_PLANE_DISTANCE{ 0.1f };
+		static constexpr Real DEFAULT_FAR_PLANE_DISTANCE{ 0.1f };
 		
 		friend std::ostream& operator<<(std::ostream& os, const Camera& c);
 
