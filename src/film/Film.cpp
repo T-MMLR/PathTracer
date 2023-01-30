@@ -30,7 +30,6 @@ void Film::AddRenderedTile(const FilmTile& renderedTile)
 			accumulationBuffer[PixelCoordinatesToLinearIndex( x, y )] += renderedTile.SampleFilmCoordinates(x, y);
 		}
 	}
-
 	// The lock is unlocked automatically
 }
 

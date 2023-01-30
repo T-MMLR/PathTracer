@@ -32,6 +32,7 @@ namespace PT
 		const Camera& GetCamera(size_t index) const;
 		size_t GetMainCameraIndex() const;
 		bool HasCameras() const;
+		[[deprecated]]
 		void Render(size_t cameraIndex, Film* film, AOV aov = AOV::BEAUTY);
 		RayHit TraceScene(const Ray<Real>& ray) const;
 

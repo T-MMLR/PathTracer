@@ -3,7 +3,7 @@
 
 using namespace PT;
 
-FilmTile::FilmTile(size_t start_x, size_t start_y, size_t end_x, size_t end_y): startX{ start_x }, startY{ start_y }, width{ end_x - start_x }, height{ end_y - start_y }, accumulationBuffer{ nullptr }
+FilmTile::FilmTile(size_t start_x, size_t start_y, size_t end_x, size_t end_y) : startX{ start_x }, startY{ start_y }, width{ end_x - start_x }, height{ end_y - start_y }, accumulationBuffer{ nullptr }
 {
 	CHECK(end_x > start_x, "The tile width should be strictly greater than 0.");
 	CHECK(end_y > start_y, "The tile height should be strictly greater than 0.");

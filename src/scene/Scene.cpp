@@ -92,7 +92,7 @@ void Scene::Render(size_t cameraIndex, Film* film, AOV aov)
 				
 			for (size_t subframe_index = 0; subframe_index < film->GetSamplesPerPixel(); subframe_index++)
 			{
-				FilmTile tile{ tile_x * Film::TILE_SIZE, tile_y * Film::TILE_SIZE,  tile_end_x, tile_end_y };
+				FilmTile tile{ tile_x * Film::TILE_SIZE, tile_y * Film::TILE_SIZE,  tile_end_x, tile_end_y};
 
 				// Iterate over the tile's pixels
 				for (size_t x = tile.GetStartCoordinateX(); x < tile.GetEndCoordinateX(); x++)

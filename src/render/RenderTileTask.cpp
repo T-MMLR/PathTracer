@@ -11,6 +11,7 @@ TaskId RenderTileTask::GetTaskId() const
 
 void RenderTileTask::operator()()
 {
+	FilmTile tile{ startX, startY, endX, endY};
 	for (size_t subframe_index = 0; subframe_index < film->GetSamplesPerPixel(); subframe_index++)
 	{
 		// Iterate over the tile's pixels
@@ -56,7 +57,7 @@ void RenderTileTask::operator()()
 					else
 					{
 						// Background when no hit : checkerboard
-						received_luminance = Vector3<Real>{ (tile.GetStartCoordinateX() % 2 == 0) ^ (tile.GetStartCoordinateY() % 2 == 0) ? Vector3<Real>{30} : Vector3<Real>(127) };
+						received_luminance = Vector3<Real>{ (tileX % 2 == 0) ^ (tileY % 2 == 0) ? Vector3<Real>{30} : Vector3<Real>(127) };
 					}
 				}
 				tile.AddSampleFilmCoordinates(x, y, received_luminance);

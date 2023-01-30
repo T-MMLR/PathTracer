@@ -16,6 +16,14 @@ namespace PT
 			CHECK(n > 0, "The semaphore max count should be a strictly positive number.");
 		}
 
+		void Barrier(size_t numberToReach)
+		{
+			std::unique_lock lock{ mutex };
+			while (count >= numberToReach) {
+				cv.wait(lock);
+			}
+		}
+
 		void Take(size_t numberToTake=1)
 		{
 			std::unique_lock lock{ mutex };

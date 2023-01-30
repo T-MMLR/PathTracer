@@ -19,8 +19,10 @@
 
 #include "PathTracer.h"
 #include <scene/SceneLoader.h>
+
 #include "math/vector.h"
 #include "film/Film.h"
+#include "render/Renderer.h"
 
 using namespace PT;
 
@@ -60,7 +62,8 @@ RECT g_WindowRect;
 static Film* film = nullptr;
 static std::shared_ptr<Scene> scene = nullptr;
 static HANDLE hBitmap = 0;
-static std::thread *render_thread = nullptr;
+// static std::thread *render_thread = nullptr;
+Renderer renderer;
 
 
 // By default, use windowed mode.
@@ -128,6 +131,7 @@ HWND CreateWindow(const wchar_t* windowClassName, HINSTANCE hInst,
 
     return hWnd;
 }
+/*
 static std::atomic_bool needs_re_render{true};
 
 void ReRender()
@@ -173,7 +177,7 @@ static void StartRenderThread()
     // TODO : handle join or detach
     render_thread->detach();
     ReRender();
-}
+}*/
 
 
 void Update()
@@ -231,7 +235,9 @@ void Resize(uint32_t width, uint32_t height)
         film->Resize(g_ClientWidth, g_ClientHeight);
         UpdateCamerasRatio();
     	hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, static_cast<void*>(film->GetBgrBuffer()));
-        ReRender();
+        renderer.CancelRender();
+        renderer.WaitAndClearFilm(film);
+        renderer.RenderScene(scene.get(), scene->GetCamera(scene->GetMainCameraIndex()), film);
     }
 }
 
@@ -351,7 +357,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
                 Camera& camera = scene->GetCamera(scene->GetMainCameraIndex());
                 camera.SetHorizontalFOV(Clamp(camera.GetHorizontalFOV() * 1.5f, static_cast<Real>(1), static_cast<Real>(180)));
                 std::cout << "Horizontal FOV : " << camera.GetHorizontalFOV() << std::endl;
-                ReRender();
+                renderer.CancelRender();
+                renderer.WaitAndClearFilm(film);
+                renderer.RenderScene(scene.get(), scene->GetCamera(scene->GetMainCameraIndex()), film);
             }
                 break;
             case VK_DOWN:
@@ -359,7 +367,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
                 Camera& camera2 = scene->GetCamera(scene->GetMainCameraIndex());
                 camera2.SetHorizontalFOV(Clamp(camera2.GetHorizontalFOV() / 1.5f, static_cast<Real>(1), static_cast<Real>(180)));
                 std::cout << "Horizontal FOV : " << camera2.GetHorizontalFOV() << std::endl;
-                ReRender();
+                renderer.CancelRender();
+                renderer.WaitAndClearFilm(film);
+                renderer.RenderScene(scene.get(), scene->GetCamera(scene->GetMainCameraIndex()), film);
             }
                 break;
             case VK_RETURN:
@@ -478,7 +488,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
     hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, static_cast<void*>(film->GetBgrBuffer()));
     UpdateCamerasRatio();
     g_IsInitialized = true;
-    StartRenderThread();
+    renderer.RenderScene(scene.get(), scene->GetCamera(scene->GetMainCameraIndex()), film);
 
     ::ShowWindow(g_hWnd, SW_SHOW);
     MSG msg = {};
