@@ -45,6 +45,13 @@ namespace PT
 		return Clamp(value, 0, 1);
 	}
 
+	template <typename T, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
+	constexpr T Lerp(T a, T b, T t)
+	{
+		CHECK(t >= 0 && t < 1, "t value must be between 0 and 1 (exclusive).");
+		return a + (b - a) * t;
+	}
+
 	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
 	constexpr bool Equals(T a, T b, T epsFactor=5)
 	{

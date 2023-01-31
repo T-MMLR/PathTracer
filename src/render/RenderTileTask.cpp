@@ -1,4 +1,5 @@
 #include "render/RenderTileTask.h"
+#include "color/RGBUtil.h"
 
 using namespace PT;
 
@@ -23,9 +24,9 @@ Vector3<Real> RenderTileTask::PerPixel(const RayHit& hit, size_t pixel_x, size_t
 	case AOV::WS_POSITION: 
 		return hit.HitPosition;
 	case AOV::SHAPE_ID:
-		return Film::ERROR_COLOR;
+		return RandomRGBColor(reinterpret_cast<size_t>(hit.HitShape.get()));
 	case AOV::NODE_ID:
-		return Film::ERROR_COLOR;
+		return RandomRGBColor(reinterpret_cast<size_t>(hit.HitNode));
 	case AOV::SCREEN_COORDINATES:
 		return Vector3<Real>{Clamp(((ndc_x + 1) / 2) * 255, static_cast<Real>(0), static_cast<Real>(255)), Clamp(((ndc_y + 1) / 2) * 255, static_cast<Real>(0), static_cast<Real>(255)), 0};
 	case AOV::DEPTH:
@@ -73,12 +74,7 @@ void RenderTileTask::operator()()
 					RayHit hit = scene->GetRootNode()->TraceNode(ray);
 					if (hit)
 					{
-						/*Shape* ptr = hit.HitShape.get();
-						mt.seed(reinterpret_cast<uint64_t>(ptr));
-						std::uniform_real_distribution<Real> dis(0, 255);
-						// Screen coordinates : Vector3<Real>{ normalized_x * 255, normalized_y * 255, 0 };
-						// Random color per shape :*/
-						received_luminance = PerPixel(hit, x, y, ndc_x, ndc_y); // ((hit.HitNormal + Vector3<Real>{1}) / 2) * 255; // Vector3<Real>{ dis(mt), dis(mt), dis(mt) };// ((hit.HitNormal + Vector3<Real>{1}) / 2) * 255; // Vector3<Real>{ hit.UV.GetX() * 255, hit.UV.GetY() * 255, 0 };
+						received_luminance = PerPixel(hit, x, y, ndc_x, ndc_y);
 					}
 					else
 					{
