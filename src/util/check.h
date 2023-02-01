@@ -45,7 +45,7 @@ Checks that the condition is true. If it isn't, prints the condition and the mes
 
 
 #define CHECK_EQ(value1, value2) CHECK((value1) == (value2), STR(value1)" is not equal to " STR(value2) )
-#define CHECK_EQF(value1, value2) CHECK(abs((value1) - (value2)) < FLT_EPSILON, STR(value1)" is not equal to " STR(value2) )
-#define CHECK_EQD(value1, value2) CHECK(abs((value1) - (value2)) < DBL_EPSILON, STR(value1)" is not equal to " STR(value2) )
+#define CHECK_EQF(value1, value2) CHECK(Equals(static_cast<float>(value1), static_cast<float>(value2)), STR(value1)" is not equal to " STR(value2) )
+#define CHECK_EQD(value1, value2) CHECK(Equals(static_cast<double>(value1), static_cast<double>(value2)), STR(value1)" is not equal to " STR(value2) )
 
 #endif

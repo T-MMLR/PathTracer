@@ -25,6 +25,7 @@
 #include "math/bounds.h"
 #include "film/Film.h"
 #include "render/Renderer.h"
+#include "color/CIE.h"
 
 using namespace PT;
 
@@ -610,6 +611,8 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
     UpdateCamerasRatio();
     g_IsInitialized = true;
     ClearAndRender();
+
+    std::cout << XYZ_X << std::endl;
 
     ::ShowWindow(g_hWnd, SW_SHOW);
     MSG msg = {};

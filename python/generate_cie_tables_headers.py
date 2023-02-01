@@ -68,9 +68,9 @@ if __name__ == "__main__":
         plt.show()
 
         wavelengths_str = ARRAY_TEMPLATE.format(array_name=table_names[0], array_data=",\n".join([str(wavelength) for wavelength in wavelengths]))
-        x_str = ARRAY_TEMPLATE.format(array_name=table_names[1], array_data=",\n".join([str(x) for x in X]))
-        y_str = ARRAY_TEMPLATE.format(array_name=table_names[2], array_data=",\n".join([str(y) for y in Y]))
-        z_str = ARRAY_TEMPLATE.format(array_name=table_names[3], array_data=",\n".join([str(z) for z in Z]))
+        x_str = ARRAY_TEMPLATE.format(array_name=table_names[1], array_data=",\n".join([f"static_cast<Real>({str(x)})" for x in X]))
+        y_str = ARRAY_TEMPLATE.format(array_name=table_names[2], array_data=",\n".join([f"static_cast<Real>({str(y)})" for y in Y]))
+        z_str = ARRAY_TEMPLATE.format(array_name=table_names[3], array_data=",\n".join([f"static_cast<Real>({str(z)})" for z in Z]))
         header_file_content = HEADER_FILE_TEMPLATE.format(arrays="\n\n\n".join([wavelengths_str, x_str, y_str, z_str]), generation_date=datetime.now().strftime("%m/%d/%Y %H:%M:%S"))
         with open(HEADER_FILE_NAME, "wt") as header_file:
             header_file.write(header_file_content)

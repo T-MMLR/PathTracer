@@ -4,13 +4,22 @@
 #pragma once
 
 #include <random>
+#include <type_traits> // std::enable_if_t, std::is_floating_point_v
 
 #include "math/vector.h"
 #include "color/Color.h"
+#include "color/CIE.h"
 #include "PathTracer.h"
 
 namespace PT
 {
+	template <typename T, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
+	constexpr T SRGB_GAMMA = static_cast<Real>(2.4);
+	template <typename T, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
+	constexpr T SRGB_INVERSE_GAMMA = static_cast<Real>(1 / SRGB_GAMMA<T>);
+	template <typename T, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
+	constexpr T SRGB_A = static_cast<Real>(0.055);
+
 	inline Vector3<Real> RandomRGBColor(size_t seed)
 	{
 		/*
@@ -22,6 +31,51 @@ namespace PT
 
 		mt.seed(seed);
 		return Vector3<Real>{ dis(mt), dis(mt), dis(mt) };
+	}
+
+	template <typename T, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
+	constexpr T LinearToGammaCorrected(T linear01)
+	{
+		CHECK(linear01 >= 0 && linear01 <= 1, "A color component to be converted from linear to gamma corrected should be in [0 ; 1].");
+		if (linear01 <= 0.0031308)
+		{
+			return static_cast<T>(12.92 * linear01);
+		}
+		else
+		{
+			return static_cast<T>((1 + SRGB_A<T>) * std::pow(linear01, SRGB_INVERSE_GAMMA<T>) - SRGB_A<T>);
+		}
+	}
+
+	template <typename T, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
+	constexpr Vector3<T> LinearToGammaCorrected(const Vector3<T>& linear01)
+	{
+		return Vector3<T> {LinearToGammaCorrected(linear01.GetX()), LinearToGammaCorrected(linear01.GetY()), LinearToGammaCorrected(linear01.GetZ()) };
+	}
+
+	template <typename T, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
+	constexpr T GammaCorrectedToLinear(T gammaCorrected01)
+	{
+		CHECK(gammaCorrected01 >= 0 && gammaCorrected01 <= 1, "A color component to be converted from gamma corrected to linear should be in [0 ; 1].");
+		if (gammaCorrected01 <= 0.04045)
+		{
+			return static_cast<T>(gammaCorrected01 / 12.92);
+		}
+		else
+		{
+			return std::pow((gammaCorrected01 + SRGB_A<T>) / (1 + SRGB_A<T>), SRGB_GAMMA<T>);
+		}
+	}
+
+	template <typename T, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
+	constexpr Vector3<T> GammaCorrectedToLinear(const Vector3<T>& gammaCorrected01)
+	{
+		return Vector3<T> {GammaCorrectedToLinear(gammaCorrected01.GetX()), GammaCorrectedToLinear(gammaCorrected01.GetY()), GammaCorrectedToLinear(gammaCorrected01.GetZ())};
+	}
+
+	constexpr Real RelativeLuminanceLinear(const Vector3<Real>& linear01)
+	{
+		return static_cast<Real>(CIE_LIN_RGB_TO_XYZ<Real>.GetElement(1, 0) * linear01.GetX() + CIE_LIN_RGB_TO_XYZ<Real>.GetElement(1, 1) * linear01.GetY() + CIE_LIN_RGB_TO_XYZ<Real>.GetElement(1, 2) * linear01.GetZ());
 	}
 } // namespace PT
 

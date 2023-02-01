@@ -5,6 +5,8 @@
 
 #include <numbers>
 
+#include "util/check.h"
+
 namespace PT
 {
 	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
@@ -42,13 +44,13 @@ namespace PT
 	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
 	constexpr T Saturate(T value)
 	{
-		return Clamp(value, 0, 1);
+		return Clamp(value, static_cast<T>(0), static_cast<T>(1));
 	}
 
 	template <typename T, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
 	constexpr T Lerp(T a, T b, T t)
 	{
-		CHECK(t >= 0 && t < 1, "t value must be between 0 and 1 (exclusive).");
+		CHECK(t >= 0 && t <= 1, "t value must be between 0 and 1.");
 		return a + (b - a) * t;
 	}
 
