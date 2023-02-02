@@ -42,7 +42,7 @@ target_include_directories(TestRay PUBLIC "../src/shapes/")
 target_link_libraries(TestRay PRIVATE assimp::assimp)
 add_test (NAME TestRay COMMAND TestRay)
 
-add_executable (TestColor "test_color.cpp" "../src/color/Color.cpp")
+add_executable (TestColor "../src/color/Color.cpp" "test_color.cpp")
 set_property(TARGET TestColor PROPERTY CXX_STANDARD 23)
 target_include_directories(TestColor PUBLIC "../")
 target_include_directories(TestColor PUBLIC "../src/")

@@ -103,6 +103,18 @@ namespace PT
 			return SampleLinear(static_cast<T>((wavelength - VISIBLE_WAVELENGTH_START) / visible_spectrum_range));
 		}
 
+		void WriteToStream(std::ostream& os) const
+		{
+			for (size_t i = 0; i < numValues; i++)
+			{
+				os << spectrumValues[i];
+				if (i != numValues - 1)
+				{
+					os << ",";
+				}
+			}
+		}
+
 		constexpr static T GetWavelength(size_t index)
 		{
 			CHECK(index < numValues, "The spectrum index must be strictly lower than the number of elements in the spectrum.");
@@ -128,7 +140,7 @@ namespace PT
 
 
 			Real sum{ 0 };
-
+			
 			// Case 2 : if the spectrum data starts after wavelengthStart
 			if (wavelengths[0] > wavelengthStart)
 			{
@@ -148,20 +160,25 @@ namespace PT
 			 * This is needed, except for case 2, where we already know that wavelengths[0] (and therefore wavelengths[1]) >= wavelengthStart.
 			 */
 			size_t wavelength_index{ 0 };
-			while (wavelength_index < wavelengths.size() && wavelengths[wavelength_index + 1] < wavelengthStart)
+			while (wavelength_index < wavelengths.size() - 1 && wavelengths[wavelength_index + 1] < wavelengthStart)
 			{
 				wavelength_index++;
 			}
 
-			CHECK(wavelength_index < wavelengths.size(), "This should have been handled in case 1.");
-
+			CHECK(wavelength_index < wavelengths.size() - 1, "This should have been handled in case 1.");
 
 			// Now, wavelength_index points at a wavelength that is greater or equal to wavelengthStart or just below it
 			while (wavelength_index < wavelengths.size() - 1 && wavelengths[wavelength_index] <= wavelengthEnd)
 			{
 				Real wavelength_start = wavelengths[wavelength_index];
 				Real wavelength_end = wavelengths[wavelength_index + 1];
-				sum += (values[wavelength_index] + values[wavelength_index + 1]) / (wavelength_end - wavelength_start);
+
+				Real inter_0 = Lerp(values[wavelength_index], values[wavelength_index + 1], (std::max(wavelengthStart, wavelength_start) - wavelength_start) / (wavelength_end - wavelength_start));
+				Real inter_1 = Lerp(values[wavelength_index], values[wavelength_index + 1], (std::min(wavelengthEnd, wavelength_end) - wavelength_start) / (wavelength_end - wavelength_start));
+
+
+				sum += ((inter_0 + inter_1) * (std::min(wavelengthEnd, wavelength_end) - std::max(wavelengthStart, wavelength_start))) / 2;
+				CHECK(!isnan(sum), "NaN sum.");
 				wavelength_index++;
 			}
 
@@ -192,7 +209,7 @@ namespace PT
 			Spectrum<Real, numValues> spectrum{ 0, usage };
 			for (size_t i = 0; i < numValues; i++)
 			{
-				if (i == 0)
+				/*if (i == 0)
 				{
 					spectrum.spectrumValues[i] = Average(wavelengths, values, VISIBLE_WAVELENGTH_START, Lerp(VISIBLE_WAVELENGTH_START, GetWavelength(i + 1), static_cast<Real>(0.5)));
 				}
@@ -203,7 +220,13 @@ namespace PT
 				else
 				{
 					spectrum.spectrumValues[i] = Average(wavelengths, values, Lerp(GetWavelength(i - 1), GetWavelength(i), static_cast<Real>(0.5)), Lerp(GetWavelength(i), GetWavelength(i + 1), static_cast<Real>(0.5)));
-				}
+				}*/
+
+				Real wavelength_start = Lerp(VISIBLE_WAVELENGTH_START, VISIBLE_WAVELENGTH_END, static_cast<Real>(i) / static_cast<Real>(numValues));
+				Real wavelength_end = Lerp(VISIBLE_WAVELENGTH_START, VISIBLE_WAVELENGTH_END, static_cast<Real>(i + 1) / static_cast<Real>(numValues));
+
+				spectrum.spectrumValues[i] = Average(wavelengths, values, wavelength_start, wavelength_end);
+
 			}
 			return spectrum;
 		}

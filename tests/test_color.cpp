@@ -15,7 +15,7 @@ using namespace PT;
 
 int main()
 {
-	RGB255Color orange{ 255, 178, 51 };
+	RGB255Color orange{ Vector3<Real>{255, 178, 51} };
 	CHECK_EQ(orange.r, 255);
 	CHECK_EQ(orange.g, 178);
 	CHECK_EQ(orange.b, 51);

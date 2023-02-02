@@ -10,6 +10,7 @@
 #include <cstdlib> // EXIT_SUCCESS, EXIT_FAILURE
 #include <cassert>
 #include <chrono>
+#include <fstream>
 #define NOMINMAX
 #include <windows.h>
 #include <wrl.h>
@@ -19,6 +20,7 @@
 #include <assimp/postprocess.h>     // Post processing flags
 
 #include "PathTracer.h"
+
 #include <scene/SceneLoader.h>
 
 #include "math/vector.h"
@@ -612,7 +614,14 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
     g_IsInitialized = true;
     ClearAndRender();
 
-    std::cout << XYZ_X << std::endl;
+    std::ofstream file_stream;
+    file_stream.open("spectra.txt", std::ofstream::out);
+    XYZ_X.WriteToStream(file_stream);
+    file_stream << "\n";
+    XYZ_Y.WriteToStream(file_stream);
+    file_stream << "\n";
+    XYZ_Z.WriteToStream(file_stream);
+    file_stream.close();
 
     ::ShowWindow(g_hWnd, SW_SHOW);
     MSG msg = {};
