@@ -18,6 +18,7 @@
 #include "math/bounds.h"
 #include "util/Semaphore.h"
 #include "film/FilmTile.h"
+#include "color/Color.h"
 
 // TODO : https://vertexwahn.de/2021/02/28/imagereconstruction/
 namespace PT

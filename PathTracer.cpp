@@ -11,6 +11,7 @@
 #include <cassert>
 #include <chrono>
 #include <fstream>
+#include <array>
 #define NOMINMAX
 #include <windows.h>
 #include <wrl.h>
@@ -27,6 +28,7 @@
 #include "math/bounds.h"
 #include "film/Film.h"
 #include "render/Renderer.h"
+#include "color/Spectrum.h"
 #include "color/CIE.h"
 
 using namespace PT;
@@ -209,7 +211,6 @@ void Update()
     auto t1 = clock.now();
     auto deltaTime = t1 - t0;
     t0 = t1;
-
 
     elapsedSeconds += deltaTime.count() * 1e-9;
     if (elapsedSeconds > 1.0)
@@ -616,12 +617,40 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
 
     std::ofstream file_stream;
     file_stream.open("spectra.txt", std::ofstream::out);
-    XYZ_X.WriteToStream(file_stream);
+    XYZ_X_MATCHING_FUNCTION.WriteToStream(file_stream);
     file_stream << "\n";
-    XYZ_Y.WriteToStream(file_stream);
+    XYZ_Y_MATCHING_FUNCTION.WriteToStream(file_stream);
     file_stream << "\n";
-    XYZ_Z.WriteToStream(file_stream);
+    XYZ_Z_MATCHING_FUNCTION.WriteToStream(file_stream);
+    file_stream << "\n";
+
+
+    SCOTT_BURNS_R_MATCHING_FUNCTION.WriteToStream(file_stream);
+    file_stream << "\n";
+    SCOTT_BURNS_G_MATCHING_FUNCTION.WriteToStream(file_stream);
+    file_stream << "\n";
+    SCOTT_BURNS_B_MATCHING_FUNCTION.WriteToStream(file_stream);
+	file_stream.close();
+
+
+    file_stream.open("spectra_blackbody.txt", std::ofstream::out);
+    // Spectrum<Real, NUM_SPECTRAL_SAMPLES> test_red{ Spectrum<Real, NUM_SPECTRAL_SAMPLES>::FromXYZ(LinearRGBToXYZ(Vector3<Real>{1, 0, 0}), SpectrumUsage::REFLECTANCE) };
+    Spectrum<Real, NUM_SPECTRAL_SAMPLES> test_red{ Spectrum<Real, NUM_SPECTRAL_SAMPLES>::FromXYZ(Vector3<Real>{1.0f, 0.5f, 0}, SpectrumUsage::REFLECTANCE) };
+	test_red.WriteToStream(file_stream);
+    file_stream << "\n";
+    Spectrum<Real, NUM_SPECTRAL_SAMPLES> test_5000{ Spectrum<Real, NUM_SPECTRAL_SAMPLES>::FromBlackbody(5000, true) };
+    test_5000.WriteToStream(file_stream);
+    std::cout << test_red.ToXYZ() << std::endl;
+
+    Spectrum<Real, NUM_SPECTRAL_SAMPLES> test_red2{ std::array<Real, NUM_SPECTRAL_SAMPLES>{0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, SpectrumUsage::ILLUMINANT };
+    file_stream << "\n";
+    test_red2.WriteToStream(file_stream);
     file_stream.close();
+
+    Vector3<Real> xyz = test_red2.ToXYZ();
+	std::cout << "XYZ : " << xyz << "|" << xyz / (xyz.GetX() + xyz.GetY() + xyz.GetZ()) << std::endl;
+    std::cout << XYZToLinearRGB(test_red2.ToXYZ()) << std::endl;
+    std::cout << XYZ_Y_INTEGRAL << std::endl;
 
     ::ShowWindow(g_hWnd, SW_SHOW);
     MSG msg = {};

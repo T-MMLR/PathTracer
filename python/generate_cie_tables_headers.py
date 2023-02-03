@@ -4,6 +4,9 @@ from datetime import datetime
 
 import matplotlib.pyplot as plt
 
+# This is a utility script that will convert a CVS file of the CIE XYZ matching functions
+# to a C++ header, with the data converted to Real arrays.
+
 ARRAY_TEMPLATE = """const Real {array_name}[] = {{
 {array_data}
 }};

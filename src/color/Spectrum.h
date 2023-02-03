@@ -9,11 +9,14 @@
 
 #include "util/check.h"
 #include "math/common.h"
+#include "math/vector.h"
 #include "PathTracer.h"
-#include "vector.h"
 
 namespace PT
 {
+	template <typename T, size_t, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
+	class Spectrum;
+
 	/**
 	 * \brief Constant for the start of the human visible wavelength spectrum (in nanometers).
      */
@@ -24,6 +27,12 @@ namespace PT
 	constexpr Real VISIBLE_WAVELENGTH_END{ 780 };
 
 	static_assert(VISIBLE_WAVELENGTH_START < VISIBLE_WAVELENGTH_END);
+
+	/**
+	 * \brief Constant for the number of spectral samples used (between VISIBLE_WAVELENGTH_START and VISIBLE_WAVELENGTH_END).
+	 * Here, a value of 20 indicates 20 equally-spaced samples of 20nm.
+	 */
+	constexpr size_t NUM_SPECTRAL_SAMPLES{ 20 };
 
 	/**
 	 * \brief The use of the spectrum.
@@ -37,12 +46,21 @@ namespace PT
 		ILLUMINANT
 	};
 
+	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> XYZ_X_MATCHING_FUNCTION;
+	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> XYZ_Y_MATCHING_FUNCTION;
+	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> XYZ_Z_MATCHING_FUNCTION;
+	extern const Real XYZ_Y_INTEGRAL;
+
+	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> SCOTT_BURNS_R_MATCHING_FUNCTION;
+	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> SCOTT_BURNS_G_MATCHING_FUNCTION;
+	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> SCOTT_BURNS_B_MATCHING_FUNCTION;
+
 	/**
 	 * \brief Generic class for representing spectra.
 	 * \tparam T The underlying numeric type used for the values. Most of the time, the Wavelength type will be used.
 	 * \tparam numValues The number of discrete values in the spectrum.
 	 */
-	template <typename T, size_t numValues, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
+	template <typename T, size_t numValues, std::enable_if_t<std::is_arithmetic_v<T>, bool>>
 	class Spectrum
 	{
 	public:
@@ -58,7 +76,7 @@ namespace PT
 				{
 					CHECK(ValidValue(val, usage), "Invalid spectrum constant value for this spectrum usage.");
 				});
-			std::copy(std::begin(values), std::end(values), std::begin(spectrumValues), std::end(spectrumValues));
+			std::copy(std::begin(values), std::end(values), std::begin(spectrumValues));
 		}
 
 		template<typename U, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
@@ -103,6 +121,51 @@ namespace PT
 			return SampleLinear(static_cast<T>((wavelength - VISIBLE_WAVELENGTH_START) / visible_spectrum_range));
 		}
 
+		constexpr T Integral() const
+		{
+			T step = (VISIBLE_WAVELENGTH_END - VISIBLE_WAVELENGTH_START) / NUM_SPECTRAL_SAMPLES;
+
+			T sum{ 0 };
+
+			for (size_t i = 0; i < numValues - 1; i++)
+			{
+				T val_start = spectrumValues[i];
+				T val_end = spectrumValues[i + 1];
+				T rectangle_height = std::min(val_start, val_end);
+				T triangle_height = std::max(val_start, val_end) - rectangle_height;
+				T rectangle_area = step * rectangle_height + (triangle_height * step) / 2;
+				sum += rectangle_area;
+			}
+
+			return sum;
+		}
+
+		constexpr Vector3<T> ToXYZ() const
+		{
+			T x{ 0 };
+			T y{ 0 };
+			T z{ 0 };
+			for (size_t i = 0; i < numValues; i++)
+			{
+				x += XYZ_X_MATCHING_FUNCTION[i] * spectrumValues[i];
+				y += XYZ_Y_MATCHING_FUNCTION[i] * spectrumValues[i];
+				z += XYZ_Z_MATCHING_FUNCTION[i] * spectrumValues[i];
+			}
+			// SPD
+			if (usage == SpectrumUsage::ILLUMINANT)
+			{
+				// TODO : maybe don't normalize
+				return Vector3<T>{x, y, z};
+			}
+			// Reflectance
+			else
+			{
+				// https://en.wikipedia.org/wiki/CIE_1931_color_space#Reflective_and_transmissive_cases
+				T divisor = (XYZ_Y_INTEGRAL * numValues) / static_cast<T>(VISIBLE_WAVELENGTH_END - VISIBLE_WAVELENGTH_START);
+				return Vector3<T>{x / divisor, y / divisor, z / divisor};
+			}
+		}
+
 		void WriteToStream(std::ostream& os) const
 		{
 			for (size_t i = 0; i < numValues; i++)
@@ -113,6 +176,28 @@ namespace PT
 					os << ",";
 				}
 			}
+		}
+
+		constexpr static Spectrum<T, numValues> FromXYZ(const Vector3<T>& xyz01, SpectrumUsage usage)
+		{
+			CHECK(usage == SpectrumUsage::REFLECTANCE, "The Scott Burns method only works for reflectance spectra.");
+			// http://scottburns.us/fast-rgb-to-spectrum-conversion-for-reflectances/
+			Spectrum<T, numValues> spectrum{ 0, usage };
+			for (size_t i = 0; i < numValues; i++)
+			{
+				spectrum.spectrumValues[i] = Saturate(SCOTT_BURNS_R_MATCHING_FUNCTION[i] * xyz01.GetX() + SCOTT_BURNS_G_MATCHING_FUNCTION[i] * xyz01.GetY() + SCOTT_BURNS_B_MATCHING_FUNCTION[i] * xyz01.GetZ());
+			}
+			return spectrum;
+		}
+
+		constexpr static Spectrum<T, numValues> FromBlackbody(T tempKelvin, bool normalizeRadiance=true, T refractiveIndexMedium=REFRACTIVE_VACUUM<T>)
+		{
+			Spectrum<T, numValues> spectrum{ 0, SpectrumUsage::ILLUMINANT };
+			for (size_t i = 0; i < numValues; i++)
+			{
+				spectrum.spectrumValues[i] = PlanckLawBlackbody(GetWavelength(i), tempKelvin, normalizeRadiance, refractiveIndexMedium);
+			}
+			return spectrum;
 		}
 
 		constexpr static T GetWavelength(size_t index)
@@ -260,6 +345,8 @@ namespace PT
 			}
 			return difference;
 		}
+
+		// TODO : add operator *, and make new usage = R*I = I, R*R = R, I*I = I
 
 		template <typename U, size_t numVals, std::enable_if_t<std::is_arithmetic_v<U>, bool>>
 		friend std::ostream& operator<<(std::ostream& os, const Spectrum<U, numVals>& s);

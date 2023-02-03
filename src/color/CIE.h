@@ -6,7 +6,6 @@
 #include <type_traits> // std::enable_if_t, std::is_floating_point_v
 
 #include "math/matrix3.h"
-#include "color/Spectrum.h"
 #include "generated/CIEMatchingFunctions.h"
 
 namespace PT
@@ -36,13 +35,8 @@ namespace PT
 	template <typename T, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
 	constexpr Vector3<T> XYZToLinearRGB(const Vector3<T>& xyz01)
 	{
-		return CIE_LIN_XYZ_TO_RGB<T> * xyz01;
+		return (CIE_LIN_XYZ_TO_RGB<T> * xyz01).Clamp(static_cast<T>(0), static_cast<T>(1));
 	}
-
-	
-	static const Spectrum<Real, 60> XYZ_X = Spectrum<Real, 60>::CreateSpectrum(std::span{ CIE_XYZ_WAVELENGTH }, std::span{ CIE_XYZ_X }, SpectrumUsage::ILLUMINANT);
-	static const Spectrum<Real, 60> XYZ_Y = Spectrum<Real, 60>::CreateSpectrum(std::span{ CIE_XYZ_WAVELENGTH }, std::span{ CIE_XYZ_Y }, SpectrumUsage::ILLUMINANT);
-	static const Spectrum<Real, 60> XYZ_Z = Spectrum<Real, 60>::CreateSpectrum(std::span{ CIE_XYZ_WAVELENGTH }, std::span{ CIE_XYZ_Z }, SpectrumUsage::ILLUMINANT);
 
 } // namespace PT
 
