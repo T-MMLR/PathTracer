@@ -63,7 +63,6 @@ namespace PT
 
 			if (disjointX || disjointY)
 			{
-				std::cout << disjointX << ", " << disjointY << " : " << *this << ", " << b << std::endl;
 				return std::nullopt;
 			}
 

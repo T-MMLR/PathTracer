@@ -8,6 +8,7 @@ namespace PT
 	enum class AOV : int
 	{
 		BEAUTY,
+		ALBEDO,
 		SHAPE_UV,
 		UV,
 		WS_NORMALS,
@@ -21,6 +22,7 @@ namespace PT
 
 	inline const char* AOV_NAMES[] = {
 		"Beauty",
+		"Albedo",
 		"Shape parametric UV",
 		"UV",
 		"World space normals",

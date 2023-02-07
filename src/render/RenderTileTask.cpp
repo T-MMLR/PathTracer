@@ -1,4 +1,6 @@
 #include "render/RenderTileTask.h"
+
+#include "Spectrum.h"
 #include "color/RGBUtil.h"
 
 using namespace PT;
@@ -10,11 +12,22 @@ TaskId RenderTileTask::GetTaskId() const
 	return taskId;
 }
 
-Vector3<Real> RenderTileTask::PerPixel(const RayHit& hit, size_t pixel_x, size_t pixel_y, Real ndc_x, Real ndc_y) const
+Vector3<Real> RenderTileTask::PerPixel(const RayHit& hit, Scene *scene, size_t pixel_x, size_t pixel_y, Real ndc_x, Real ndc_y) const
 {
 	switch (aov) {
 	case AOV::BEAUTY:
 		return Film::ERROR_COLOR;
+	case AOV::ALBEDO:
+		if (hit.HitShape->HasMaterial())
+		{
+			const Material& material = scene->GetMaterial(hit.HitShape->GetMaterialIndex());
+			return (XYZToLinearRGB(material.GetAlbedo().ToXYZ()) * 255).Clamp(0, 255);
+		}
+		else
+		{
+			return Vector3<Real> {static_cast<Real>((pixel_x % 6 < 3 ? 0 : 255)), 0, 0};
+		}
+		break;
 	case AOV::SHAPE_UV:
 		return Vector3<Real>{Clamp(hit.UV.GetX() * 255, static_cast<Real>(0), static_cast<Real>(255)), Clamp(hit.UV.GetY() * 255, static_cast<Real>(0), static_cast<Real>(255)), 0};
 	case AOV::UV:
@@ -46,6 +59,8 @@ void RenderTileTask::operator()()
 		{
 			for (size_t y = tile.GetStartCoordinateY(); y < tile.GetEndCoordinateY(); y++)
 			{
+				// Call path tracer
+
 				Real offsets[]{ -0.25f, 0.25f, -0.15f, 0.15f };
 				Real normalized_x = (x + 0.5f + offsets[subframe_index % 4]) / static_cast<Real>(film->GetWidth());
 				Real normalized_y = (y + 0.5f + offsets[(subframe_index + 1) % 4]) / static_cast<Real>(film->GetHeight());
@@ -74,7 +89,7 @@ void RenderTileTask::operator()()
 					RayHit hit = scene->GetRootNode()->TraceNode(ray);
 					if (hit)
 					{
-						received_luminance = PerPixel(hit, x, y, ndc_x, ndc_y);
+						received_luminance = PerPixel(hit, scene, x, y, ndc_x, ndc_y);
 					}
 					else
 					{

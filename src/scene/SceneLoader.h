@@ -14,6 +14,7 @@
 #include "math/matrix4.h"
 #include "camera/Camera.h"
 #include "shapes/Triangle.h"
+#include "material/Material.h"
 
 #include "check.h"
 
@@ -40,6 +41,7 @@ namespace PT
 	private:
 		std::shared_ptr<SceneNode> LoadSceneNode(const aiScene* scene, const aiNode* node, std::shared_ptr<SceneNode> parent=nullptr) const;
 		Camera LoadCamera(const aiCamera* camera, const std::shared_ptr<SceneNode>& rootNode) const;
+		Material LoadMaterial(const aiMaterial* material) const;
 		Matrix4x4<Real> ConvertAssimpMatrix(const aiMatrix4x4& matrix) const;
 	};
 } // namespace PT

@@ -17,6 +17,9 @@ namespace PT
 	template <typename T, size_t, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
 	class Spectrum;
 
+	template <typename T, size_t numValues, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
+	constexpr Spectrum<T, numValues> operator*(const T s, const Spectrum<T, numValues>& spectrum);
+
 	/**
 	 * \brief Constant for the start of the human visible wavelength spectrum (in nanometers).
      */
@@ -46,6 +49,21 @@ namespace PT
 		ILLUMINANT
 	};
 
+	/**
+	 * \brief Which method to use to convert linear [0 ; 1] RGB values to Spectrum.
+	 *
+	 * SCOTT_BURNS : http://scottburns.us/fast-rgb-to-spectrum-conversion-for-reflectances/
+	 * (Only works on reflectance spectra)
+	 *
+	 * SMITS_1999 : 'An RGB to Spectrum Conversion for Reflectances', by Brian Smits, 1999
+	 * (works on reflectance spectra and illuminants SPDs)
+	 */
+	enum class RGBSpectrumConversionMethod
+	{
+		SCOTT_BURNS,
+		SMITS_1999,
+	};
+
 	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> XYZ_X_MATCHING_FUNCTION;
 	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> XYZ_Y_MATCHING_FUNCTION;
 	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> XYZ_Z_MATCHING_FUNCTION;
@@ -54,6 +72,21 @@ namespace PT
 	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> SCOTT_BURNS_R_MATCHING_FUNCTION;
 	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> SCOTT_BURNS_G_MATCHING_FUNCTION;
 	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> SCOTT_BURNS_B_MATCHING_FUNCTION;
+
+	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> SMITS_REFL_WHITE;
+	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> SMITS_REFL_CYAN;
+	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> SMITS_REFL_MAGENTA;
+	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> SMITS_REFL_YELLOW;
+	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> SMITS_REFL_RED;
+	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> SMITS_REFL_GREEN;
+	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> SMITS_REFL_BLUE;
+	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> SMITS_ILLU_WHITE;
+	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> SMITS_ILLU_CYAN;
+	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> SMITS_ILLU_MAGENTA;
+	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> SMITS_ILLU_YELLOW;
+	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> SMITS_ILLU_RED;
+	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> SMITS_ILLU_GREEN;
+	extern const Spectrum<Real, NUM_SPECTRAL_SAMPLES> SMITS_ILLU_BLUE;
 
 	/**
 	 * \brief Generic class for representing spectra.
@@ -79,13 +112,24 @@ namespace PT
 			std::copy(std::begin(values), std::end(values), std::begin(spectrumValues));
 		}
 
+		constexpr Spectrum(const Spectrum<T, numValues>& s) : usage{s.usage}
+		{
+			std::copy(std::begin(s.spectrumValues), std::end(s.spectrumValues), std::begin(spectrumValues));
+		}
+
+		constexpr Spectrum(Spectrum<T, numValues>&& s) : usage{ s.usage }
+		{
+			std::copy(std::begin(s.spectrumValues), std::end(s.spectrumValues), std::begin(spectrumValues));
+			std::fill_n(s.spectrumValues, numValues, static_cast<T>(0));
+		}
+
 		template<typename U, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
 		constexpr T SampleNearestNeighbour(U index) const
 		{
 			U nearestNeighbourIndex = std::round(index);
 			CHECK(nearestNeighbourIndex >= 0, "The spectrum index must be positive or zero.");
 			CHECK(nearestNeighbourIndex < numValues, "The spectrum index must be strictly lower than the number of elements in the spectrum.");
-			return this[static_cast<size_t>(nearestNeighbourIndex)];
+			return (*this)[static_cast<size_t>(nearestNeighbourIndex)];
 		}
 
 		template<typename U, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
@@ -99,13 +143,13 @@ namespace PT
 			if (numValues == 1)
 			{
 				// If there is only one value, return it
-				return this[index0];
+				return (*this)[index0];
 			}
 
 			size_t index1 = index0 + 1;
 
-			T val0 = this[index0];
-			T val1 = this[index1];
+			T val0 = (*this)[index0];
+			T val1 = (*this)[index1];
 			T t = index - index0;
 
 			return Lerp(val0, val1, t);
@@ -154,7 +198,6 @@ namespace PT
 			// SPD
 			if (usage == SpectrumUsage::ILLUMINANT)
 			{
-				// TODO : maybe don't normalize
 				return Vector3<T>{x, y, z};
 			}
 			// Reflectance
@@ -178,16 +221,119 @@ namespace PT
 			}
 		}
 
-		constexpr static Spectrum<T, numValues> FromXYZ(const Vector3<T>& xyz01, SpectrumUsage usage)
+		constexpr void ZeroOutNegativeValues()
 		{
-			CHECK(usage == SpectrumUsage::REFLECTANCE, "The Scott Burns method only works for reflectance spectra.");
-			// http://scottburns.us/fast-rgb-to-spectrum-conversion-for-reflectances/
-			Spectrum<T, numValues> spectrum{ 0, usage };
+			// Set negative values to 0
 			for (size_t i = 0; i < numValues; i++)
 			{
-				spectrum.spectrumValues[i] = Saturate(SCOTT_BURNS_R_MATCHING_FUNCTION[i] * xyz01.GetX() + SCOTT_BURNS_G_MATCHING_FUNCTION[i] * xyz01.GetY() + SCOTT_BURNS_B_MATCHING_FUNCTION[i] * xyz01.GetZ());
+				spectrumValues[i] = std::max(static_cast<T>(0), spectrumValues[i]);
 			}
-			return spectrum;
+		}
+
+		constexpr static Spectrum<T, numValues> FromLinearRGB01(const Vector3<T>& linearRGB01, SpectrumUsage usage, RGBSpectrumConversionMethod conversionMethod=RGBSpectrumConversionMethod::SCOTT_BURNS)
+		{
+			if (conversionMethod == RGBSpectrumConversionMethod::SCOTT_BURNS)
+			{
+				CHECK(usage == SpectrumUsage::REFLECTANCE, "The Scott Burns method only works for reflectance spectra.");
+				// http://scottburns.us/fast-rgb-to-spectrum-conversion-for-reflectances/
+				Spectrum<T, numValues> spectrum{ 0, usage };
+				for (size_t i = 0; i < numValues; i++)
+				{
+					spectrum.spectrumValues[i] = Saturate(SCOTT_BURNS_R_MATCHING_FUNCTION[i] * linearRGB01.GetX() + SCOTT_BURNS_G_MATCHING_FUNCTION[i] * linearRGB01.GetY() + SCOTT_BURNS_B_MATCHING_FUNCTION[i] * linearRGB01.GetZ());
+				}
+				return spectrum;
+			}
+			else if(conversionMethod == RGBSpectrumConversionMethod::SMITS_1999)
+			{
+				Spectrum<T, numValues> spectrum{ 0, usage };
+				Real r = linearRGB01.GetX();
+				Real g = linearRGB01.GetY();
+				Real b = linearRGB01.GetZ();
+				if (usage == SpectrumUsage::REFLECTANCE) {
+					// Convert reflectance spectrum to RGB
+
+					// r is the minimum component
+					if (r <= g && r <= b) {
+						spectrum += r * SMITS_REFL_WHITE;
+						if (g <= b) {
+							spectrum += (g - r) * SMITS_REFL_CYAN;
+							spectrum += (b - g) * SMITS_REFL_BLUE;
+						}
+						else {
+							spectrum += (b - r) * SMITS_REFL_CYAN;
+							spectrum += (g - b) * SMITS_REFL_GREEN;
+						}
+					}
+					else if (g <= r && g <= b) {
+						spectrum += g * SMITS_REFL_WHITE;
+						if (r <= b) {
+							spectrum += (r - g) * SMITS_REFL_MAGENTA;
+							spectrum += (b - r) * SMITS_REFL_BLUE;
+						}
+						else {
+							spectrum += (b - g) * SMITS_REFL_MAGENTA;
+							spectrum += (r - b) * SMITS_REFL_RED;
+						}
+					}
+					else {
+						spectrum += b * SMITS_REFL_WHITE;
+						if (r <= g) {
+							spectrum += (r - b) * SMITS_REFL_YELLOW;
+							spectrum += (g - r) * SMITS_REFL_GREEN;
+						}
+						else {
+							spectrum += (g - b) * SMITS_REFL_YELLOW;
+							spectrum += (r - g) * SMITS_REFL_RED;
+						}
+					}
+					// Source : https://github.com/LuxCoreRender/LuxCore/blob/e54bcf3ffb7feac5964e023c19ca3e7c4b98f530/include/luxrays/core/color/spds/data/rgbE_32.h
+					spectrum *= static_cast<T>(0.94);
+				}
+				else {
+					if (r <= g && r <= b) {
+						spectrum += r * SMITS_ILLU_WHITE;
+						if (g <= b) {
+							spectrum += (g - r) * SMITS_ILLU_CYAN;
+							spectrum += (b - g) * SMITS_ILLU_BLUE;
+						}
+						else {
+							spectrum += (b - r) * SMITS_ILLU_CYAN;
+							spectrum += (g - b) * SMITS_ILLU_GREEN;
+						}
+					}
+					else if (g <= r && g <= b) {
+						spectrum += g * SMITS_ILLU_WHITE;
+						if (r <= b) {
+							spectrum += (r - g) * SMITS_ILLU_MAGENTA;
+							spectrum += (b - r) * SMITS_ILLU_BLUE;
+						}
+						else {
+							spectrum += (b - g) * SMITS_ILLU_MAGENTA;
+							spectrum += (r - b) * SMITS_ILLU_RED;
+						}
+					}
+					else {
+						spectrum += b * SMITS_ILLU_WHITE;
+						if (r <= g) {
+							spectrum += (r - b) * SMITS_ILLU_YELLOW;
+							spectrum += (g - r) * SMITS_ILLU_GREEN;
+						}
+						else {
+							spectrum += (g - b) * SMITS_ILLU_YELLOW;
+							spectrum += (r - g) * SMITS_ILLU_RED;
+						}
+					}
+					// Source : https://github.com/LuxCoreRender/LuxCore/blob/e54bcf3ffb7feac5964e023c19ca3e7c4b98f530/include/luxrays/core/color/spds/data/rgbD65_32.h
+					spectrum *= static_cast<T>(0.86445);
+				}
+
+				spectrum.ZeroOutNegativeValues();
+				return spectrum;
+			}
+			else
+			{
+				CHECK(false, "Not implemented.");
+			}
 		}
 
 		constexpr static Spectrum<T, numValues> FromBlackbody(T tempKelvin, bool normalizeRadiance=true, T refractiveIndexMedium=REFRACTIVE_VACUUM<T>)
@@ -220,9 +366,18 @@ namespace PT
 
 		constexpr static Real Average(std::span<const Real> wavelengths, std::span<const Real> values, Real wavelengthStart=VISIBLE_WAVELENGTH_START, Real wavelengthEnd=VISIBLE_WAVELENGTH_END)
 		{
-			CHECK(wavelengths[wavelengths.size() - 1] > wavelengthStart, "Average shouldn't be called on spectrum data that is outside the spectrum wavelength range.");
-			CHECK(wavelengths[0] < wavelengthEnd, "Average shouldn't be called on spectrum data that is outside the visible wavelength range.");
+			CHECK(wavelengthStart < wavelengthEnd, "Start wavelength should be strictly lower than end wavelength.");
+			CHECK(wavelengths.size() == values.size(), "The number of wavelengths must be the same as the number of values.");
 
+			// If spectrum data is outside the spectrum wavelength range, return a constant value
+			if (wavelengths[0] >= wavelengthEnd)
+			{
+				return values[0];
+			}
+			else if (wavelengths[wavelengths.size() - 1] <= wavelengthStart)
+			{
+				return values[values.size() - 1];
+			}
 
 			Real sum{ 0 };
 			
@@ -281,12 +436,12 @@ namespace PT
 			if (wavelengths[wavelengths.size() - 1] <= VISIBLE_WAVELENGTH_START)
 			{
 				// The last value is supposed to be constant from the last wavelength, towards +inf
-				return Spectrum<Real, numValues>{wavelengths[wavelengths.size() - 1], usage};
+				return Spectrum<Real, numValues>{values[values.size() - 1], usage};
 			}
 			else if (wavelengths[0] >= VISIBLE_WAVELENGTH_END)
 			{
 				// The first value is supposed to be constant from the first wavelength, towards -inf
-				return Spectrum<Real, numValues>{wavelengths[0], usage};
+				return Spectrum<Real, numValues>{values[0], usage};
 			}
 
 			// The next step is to re-sample the input data to match numValues samples
@@ -294,19 +449,6 @@ namespace PT
 			Spectrum<Real, numValues> spectrum{ 0, usage };
 			for (size_t i = 0; i < numValues; i++)
 			{
-				/*if (i == 0)
-				{
-					spectrum.spectrumValues[i] = Average(wavelengths, values, VISIBLE_WAVELENGTH_START, Lerp(VISIBLE_WAVELENGTH_START, GetWavelength(i + 1), static_cast<Real>(0.5)));
-				}
-				else if (i == numValues - 1)
-				{
-					spectrum.spectrumValues[i] = Average(wavelengths, values, Lerp(GetWavelength(i - 1), GetWavelength(i), static_cast<Real>(0.5)), VISIBLE_WAVELENGTH_END);
-				}
-				else
-				{
-					spectrum.spectrumValues[i] = Average(wavelengths, values, Lerp(GetWavelength(i - 1), GetWavelength(i), static_cast<Real>(0.5)), Lerp(GetWavelength(i), GetWavelength(i + 1), static_cast<Real>(0.5)));
-				}*/
-
 				Real wavelength_start = Lerp(VISIBLE_WAVELENGTH_START, VISIBLE_WAVELENGTH_END, static_cast<Real>(i) / static_cast<Real>(numValues));
 				Real wavelength_end = Lerp(VISIBLE_WAVELENGTH_START, VISIBLE_WAVELENGTH_END, static_cast<Real>(i + 1) / static_cast<Real>(numValues));
 
@@ -314,6 +456,13 @@ namespace PT
 
 			}
 			return spectrum;
+		}
+
+		constexpr Spectrum<T, numValues>& operator=(const Spectrum<T, numValues>& s)
+		{
+			usage = s.usage;
+			std::copy(std::begin(s.spectrumValues), std::end(s.spectrumValues), std::begin(spectrumValues));
+			return *this;
 		}
 
 		constexpr const T& operator[](size_t index) const
@@ -328,9 +477,20 @@ namespace PT
 			Spectrum<T, numValues> sum{ 0, usage };
 			for (size_t i = 0; i < numValues; i++)
 			{
-				sum.spectrumValues[i] = this[i] + s[i];
+				T sum_value = (*this)[i] + s[i];
+				sum.spectrumValues[i] = sum_value;
 			}
 			return sum;
+		}
+
+		constexpr Spectrum<T, numValues>& operator+=(const Spectrum<T, numValues>& s)
+		{
+			CHECK(usage == s.usage, "Can't add together two spectra with different usages.");
+			for (size_t i = 0; i < numValues; i++)
+			{
+				this->spectrumValues[i] += s[i];
+			}
+			return *this;
 		}
 
 		constexpr Spectrum<T, numValues> operator-(const Spectrum<T, numValues>& s) const
@@ -339,12 +499,66 @@ namespace PT
 			Spectrum<T, numValues> difference{ 0, usage };
 			for (size_t i = 0; i < numValues; i++)
 			{
-				T difference_value = this[i] - s[i];
-				CHECK(ValidValue(difference_value, usage), "Invalid value result of subtraction of two spectra.");
+				T difference_value = (*this)[i] - s[i];
 				difference.spectrumValues[i] = difference_value;
 			}
 			return difference;
 		}
+
+		constexpr Spectrum<T, numValues>& operator-=(const Spectrum<T, numValues>& s)
+		{
+			CHECK(usage == s.usage, "Can't subtract together two spectra with different usages.");
+			for (size_t i = 0; i < numValues; i++)
+			{
+				this->spectrumValues[i] -= s[i];
+			}
+			return *this;
+		}
+
+		constexpr Spectrum<T, numValues> operator*(T s) const
+		{
+			Spectrum<T, numValues> product{ 0, usage };
+			for (size_t i = 0; i < numValues; i++)
+			{
+				T product_value = (*this)[i] * s;
+				product.spectrumValues[i] = product_value;
+			}
+			return product;
+		}
+
+		constexpr Spectrum<T, numValues>& operator*=(T s)
+		{
+			for (size_t i = 0; i < numValues; i++)
+			{
+				this->spectrumValues[i] *= s;
+			}
+			return *this;
+		}
+
+		constexpr Spectrum<T, numValues> operator/(T s) const
+		{
+			CHECK(!Equals(s, static_cast<T>(0)), "Can not divide by zero.");
+			Spectrum<T, numValues> quotient{ 0, usage };
+			for (size_t i = 0; i < numValues; i++)
+			{
+				T quotient_value = (*this)[i] / s;
+				CHECK(ValidValue(quotient_value, usage), "Invalid value result of quotient of spectrum and scalar.");
+				quotient.spectrumValues[i] = quotient_value;
+			}
+			return quotient;
+		}
+
+		constexpr Spectrum<T, numValues>& operator/=(T s)
+		{
+			CHECK(!Equals(s, static_cast<T>(0)), "Can not divide by zero.");
+			for (size_t i = 0; i < numValues; i++)
+			{
+				this->spectrumValues[i] /= s[i];
+				CHECK(ValidValue((*this)[i], usage), "Invalid value result of quotient of spectrum and scalar.");
+			}
+			return *this;
+		}
+
 
 		// TODO : add operator *, and make new usage = R*I = I, R*R = R, I*I = I
 
@@ -368,6 +582,11 @@ namespace PT
 		}
 		os << "}";
 		return os;
+	}
+
+	template <typename T, size_t numValues, std::enable_if_t<std::is_arithmetic_v<T>, bool>>
+	constexpr Spectrum<T, numValues> operator*(const T s, const Spectrum<T, numValues>& spectrum) {
+		return spectrum * s;
 	}
 } // namespace PT
 

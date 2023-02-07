@@ -4,7 +4,7 @@ from datetime import datetime
 
 import matplotlib.pyplot as plt
 
-# This is a utility script that will convert a CVS file of the RGB matching functions from Scott Burns
+# This is a utility script that will convert a CSV file of the RGB matching functions from Scott Burns
 # to a C++ header, with the data converted to Real arrays.
 
 ARRAY_TEMPLATE = """const Real {array_name}[] = {{

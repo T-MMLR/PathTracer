@@ -103,9 +103,6 @@ void Film::Resolve()
 			bgrBuffer[linear_index] = RGBToBGR(resolved_color);
 		}
 	}
-	// Clear buffer for next frame
-	// TODO : manual clearing
-	// std::fill_n(accumulationBuffer, width * height, DEFAULT_BUFFER_CLEAR_COLOR);
 
 	// The lock is unlocked automatically
 }

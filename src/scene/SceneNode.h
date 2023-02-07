@@ -15,6 +15,14 @@
 
 namespace PT
 {
+	enum class NodeType
+	{
+		SHAPE,
+		LIGHT,
+		CAMERA,
+		NONE,
+	};
+
 	class SceneNode : public std::enable_shared_from_this<SceneNode>
 	{
 	public:
@@ -25,7 +33,7 @@ namespace PT
 		bool IsRootNode() const;
 		bool IsLeafNode() const;
 		bool HasShape() const;
-		[[nodiscard]] std::string GetName() const;
+		[[nodiscard]] const std::string& GetName() const;
 		[[nodiscard]] std::shared_ptr<SceneNode> FindNodeByName(const std::string& nodeName);
 		[[nodiscard]] std::shared_ptr<Shape> GetShape() const;
 		size_t GetNumChildren() const;

@@ -21,7 +21,7 @@ bool PT::SceneNode::HasShape() const
 	return shape != nullptr;
 }
 
-std::string PT::SceneNode::GetName() const
+const std::string& PT::SceneNode::GetName() const
 {
 	return name;
 }

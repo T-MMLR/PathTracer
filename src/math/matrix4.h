@@ -381,7 +381,6 @@ namespace PT
 			Vector4<T> result;
 			if (applyTranslation)
 			{
-				// TODO : optimize this, either by manually computing 3x3 transformation or by optimizing the constructor
 				result = *this * Vector4<T>{v, 1};
 			}
 			else

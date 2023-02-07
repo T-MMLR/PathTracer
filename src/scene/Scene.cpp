@@ -18,7 +18,7 @@ std::shared_ptr<SceneNode> PT::Scene::GetRootNode() const
 	return rootNode;
 }
 
-std::string PT::Scene::GetName() const
+const std::string& PT::Scene::GetName() const
 {
 	return name;
 }
@@ -48,6 +48,28 @@ size_t Scene::GetMainCameraIndex() const
 bool Scene::HasCameras() const
 {
 	return !cameras.empty();
+}
+
+bool Scene::HasMaterials() const
+{
+	return !materials.empty();
+}
+
+size_t Scene::GetNumMaterials() const
+{
+	return materials.size();
+}
+
+Material& Scene::GetMaterial(size_t index)
+{
+	CHECK(index < materials.size(), "The material index should be < materials.size().");
+	return materials[index];
+}
+
+const Material& Scene::GetMaterial(size_t index) const
+{
+	CHECK(index < materials.size(), "The material index should be < materials.size().");
+	return materials[index];
 }
 
 void Scene::Render(size_t cameraIndex, Film* film, AOV aov)
@@ -175,6 +197,20 @@ std::ostream& PT::operator<<(std::ostream& os, Scene& m)
 	{
 		os << "No cameras.\n";
 	}
+
+	if (m.HasMaterials())
+	{
+		os << m.GetNumMaterials() << " material(s).\n";
+		for (size_t i = 0; i < m.GetNumMaterials(); i++)
+		{
+			os << " [" << i << "] " << m.GetMaterial(i) << "\n";
+		}
+	}
+	else
+	{
+		os << "No materials.\n";
+	}
+
 	if (m.GetRootNode() != nullptr)
 	{
 		os << *m.GetRootNode() << "\n";

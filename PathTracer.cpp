@@ -279,7 +279,6 @@ void Resize(uint32_t width, uint32_t height)
             }
             else
             {
-                std::cout << "No render region." << std::endl;
                 useRegion = false;
             }
         }
@@ -541,22 +540,41 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
 // https://gist.github.com/kingseva/a918ec66079a9475f19642ec31276a21
 void BindStdHandlesToConsole()
 {
-    //TODO: Add Error checking.
-
+    errno_t error;
+    FILE* ignored = 0;
     // Redirect the CRT standard input, output, and error handles to the console
-    freopen("CONIN$", "r", stdin);
-    freopen("CONOUT$", "w", stderr);
-    freopen("CONOUT$", "w", stdout);
+    error = freopen_s(&ignored, "CONIN$", "r", stdin);
+    CHECK(error == 0, "Could not reopen stdin.");
+    error = freopen_s(&ignored, "CONOUT$", "w", stderr);
+    CHECK(error == 0, "Could not reopen stderr.");
+    error = freopen_s(&ignored, "CONOUT$", "w", stdout);
+    CHECK(error == 0, "Could not reopen stdout.");
 
     // Note that there is no CONERR$ file
     HANDLE hStdout = CreateFile("CONOUT$", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
         NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
-    HANDLE hStdin = CreateFile("CONIN$", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
+
+    CHECK(hStdout != INVALID_HANDLE_VALUE, "CreateFile failed on CONOUT$.");
+    
+	HANDLE hStdin = CreateFile("CONIN$", GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
         NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
 
-    SetStdHandle(STD_OUTPUT_HANDLE, hStdout);
-    SetStdHandle(STD_ERROR_HANDLE, hStdout);
-    SetStdHandle(STD_INPUT_HANDLE, hStdin);
+
+    CHECK(hStdout != INVALID_HANDLE_VALUE, "CreateFile failed on CONIN$.");
+
+    BOOL success;
+
+    success = SetStdHandle(STD_OUTPUT_HANDLE, hStdout);
+
+    CHECK(success, "SetStdHandle failed on STD_OUTPUT_HANDLE.");
+
+    success = SetStdHandle(STD_ERROR_HANDLE, hStdout);
+
+    CHECK(success, "SetStdHandle failed on STD_ERROR_HANDLE.");
+
+    success = SetStdHandle(STD_INPUT_HANDLE, hStdin);
+
+    CHECK(success, "SetStdHandle failed on STD_INPUT_HANDLE.");
 
     //Clear the error state for each of the C++ standard stream objects. 
     std::wclog.clear();
@@ -573,6 +591,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
 {
     AllocConsole();
     BindStdHandlesToConsole();
+
     // hInstance is a handle to the current module
     // hPrevInstance is 0 (legacy parameter)
     // pCmdLine is the command line string
@@ -595,7 +614,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
     ::GetWindowRect(g_hWnd, &g_WindowRect);
 
     SceneLoader loader{};
-    scene = loader.LoadScene(R"(C:\Users\timgo\Desktop\Cours Master\S2\Memoire\PathTracer\data\TestSmoothNormals.gltf)");
+    scene = loader.LoadScene(R"(C:\Users\timgo\Desktop\Cours Master\S2\Memoire\PathTracer\data\TestMaterials.gltf)");
     OutputDebugString("Loaded scene.\n");
     if (scene == nullptr)
     {
@@ -634,8 +653,22 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
 
 
     file_stream.open("spectra_blackbody.txt", std::ofstream::out);
+
+    for (size_t i = 0; i < 20; i++)
+    {
+        Real temp = Lerp(2000.0f, 32000.0f, i / 20.0f);
+        Spectrum<Real, NUM_SPECTRAL_SAMPLES> blackbody{ Spectrum<Real, NUM_SPECTRAL_SAMPLES>::FromBlackbody(temp, false) };
+        blackbody.WriteToStream(file_stream);
+        Vector3<Real> xyz = blackbody.ToXYZ();
+        file_stream << "|" << xyz.GetX() << "," << xyz.GetY() << "," << xyz.GetZ();
+        if (i != 19)
+        {
+            file_stream << "\n";
+        }
+    }
+
     // Spectrum<Real, NUM_SPECTRAL_SAMPLES> test_red{ Spectrum<Real, NUM_SPECTRAL_SAMPLES>::FromXYZ(LinearRGBToXYZ(Vector3<Real>{1, 0, 0}), SpectrumUsage::REFLECTANCE) };
-    Spectrum<Real, NUM_SPECTRAL_SAMPLES> test_red{ Spectrum<Real, NUM_SPECTRAL_SAMPLES>::FromXYZ(Vector3<Real>{1.0f, 0.5f, 0}, SpectrumUsage::REFLECTANCE) };
+    /*Spectrum<Real, NUM_SPECTRAL_SAMPLES> test_red{ Spectrum<Real, NUM_SPECTRAL_SAMPLES>::FromXYZ(Vector3<Real>{1.0f, 0.5f, 0}, SpectrumUsage::REFLECTANCE) };
 	test_red.WriteToStream(file_stream);
     file_stream << "\n";
     Spectrum<Real, NUM_SPECTRAL_SAMPLES> test_5000{ Spectrum<Real, NUM_SPECTRAL_SAMPLES>::FromBlackbody(5000, true) };
@@ -644,13 +677,28 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
 
     Spectrum<Real, NUM_SPECTRAL_SAMPLES> test_red2{ std::array<Real, NUM_SPECTRAL_SAMPLES>{0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, SpectrumUsage::ILLUMINANT };
     file_stream << "\n";
-    test_red2.WriteToStream(file_stream);
+    test_red2.WriteToStream(file_stream);*/
     file_stream.close();
 
-    Vector3<Real> xyz = test_red2.ToXYZ();
+    file_stream.open("spectra_materials.txt", std::ofstream::out);
+
+    for (size_t i = 0; i < scene->GetNumMaterials(); i++)
+    {
+        const Material& material = scene->GetMaterial(i);
+        material.GetAlbedo().WriteToStream(file_stream);
+
+        if (i != scene->GetNumMaterials() - 1)
+        {
+            file_stream << "\n";
+        }
+    }
+
+    file_stream.close();
+
+    /*Vector3<Real> xyz = test_red2.ToXYZ();
 	std::cout << "XYZ : " << xyz << "|" << xyz / (xyz.GetX() + xyz.GetY() + xyz.GetZ()) << std::endl;
     std::cout << XYZToLinearRGB(test_red2.ToXYZ()) << std::endl;
-    std::cout << XYZ_Y_INTEGRAL << std::endl;
+    std::cout << XYZ_Y_INTEGRAL << std::endl;*/
 
     ::ShowWindow(g_hWnd, SW_SHOW);
     MSG msg = {};

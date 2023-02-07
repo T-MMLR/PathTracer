@@ -43,7 +43,6 @@ namespace PT
 		Bounds2<size_t> GetBounds() const;
 		[[nodiscard]] uint32_t* GetBgrBuffer() const;
 
-		// TODO : move to a color file
 		static constexpr uint32_t RGBToBGR(Vector3<Real> rgb);
 
 		static constexpr uint32_t DEFAULT_BUFFER_BGR_COLOR{ RGB(0, 100, 25) };

@@ -63,12 +63,29 @@ std::shared_ptr<Scene> PT::SceneLoader::LoadScene(const char* path) const
         }
     }
 
+    std::vector<Material> materials{};
+    if (!assimp_scene->HasMaterials())
+    {
+        // TODO : create default material
+        OutputDebugString("Warning : no materials found in the file, creating a default one.");
+        materials.push_back(Material{ "DefaultMaterial", Spectrum<Real, NUM_SPECTRAL_SAMPLES>::FromLinearRGB01(Vector3<Real>{1, 0, 1}, SpectrumUsage::REFLECTANCE) });
+    }
+    else
+    {
+        for (unsigned int i = 0; i < assimp_scene->mNumMaterials; i++)
+        {
+            aiMaterial *material = assimp_scene->mMaterials[i];
+            materials.push_back(LoadMaterial(material));
+        }
+    }
+
+
     if (root_node != nullptr)
     {
         root_node->UpdateGlobalTransformDownwards();
     }
 
-    std::shared_ptr<Scene> scene = std::make_shared<Scene>(name, root_node, cameras);
+    std::shared_ptr<Scene> scene = std::make_shared<Scene>(name, root_node, cameras, 0, materials);
 	return scene;
 }
 
@@ -149,6 +166,33 @@ Camera SceneLoader::LoadCamera(const aiCamera* camera, const std::shared_ptr<Sce
     return Camera{ camera_node, camera->mClipPlaneNear, camera->mClipPlaneFar, RadToDeg(camera->mHorizontalFOV * 2), 1.0f };
 }
 
+
+Material SceneLoader::LoadMaterial(const aiMaterial* material) const
+{
+    aiString name;
+    std::string material_name = Material::DEFAULT_MATERIAL_NAME;
+    if (material->Get(AI_MATKEY_NAME, name) == AI_SUCCESS)
+    {
+		material_name = name.C_Str();
+    }
+
+
+    aiColor3D albedo;
+	Spectrum<Real, NUM_SPECTRAL_SAMPLES> material_albedo{0, SpectrumUsage::REFLECTANCE};
+    if (material->Get(AI_MATKEY_COLOR_DIFFUSE, albedo) == AI_SUCCESS)
+    {
+        Vector3<Real> linearRGB01{ albedo.r, albedo.g, albedo.b };
+        CHECK(linearRGB01.GetX() >= 0 && linearRGB01.GetX() <= 1, "The R component of the loaded colors is not within [0 ; 1].");
+        CHECK(linearRGB01.GetY() >= 0 && linearRGB01.GetY() <= 1, "The G component of the loaded colors is not within [0 ; 1].");
+        CHECK(linearRGB01.GetZ() >= 0 && linearRGB01.GetZ() <= 1, "The B component of the loaded colors is not within [0 ; 1].");
+
+        Vector3<Real> xyz = LinearRGBToXYZ(linearRGB01);
+        material_albedo = Spectrum<Real, NUM_SPECTRAL_SAMPLES>::FromLinearRGB01(linearRGB01, SpectrumUsage::REFLECTANCE, RGBSpectrumConversionMethod::SMITS_1999);
+    }
+
+    return Material(material_name, material_albedo);
+}
+
 /**
  * \brief Converts a 4x4 Assimp matrix to a Matrix4x4<Real>.
  * \param matrix The Assimp matrix, passed as a const reference.
@@ -201,6 +245,7 @@ std::shared_ptr<CompoundShape> SceneLoader::LoadMesh(const aiMesh* mesh) const
         // Computes normal from cross product of edge vectors
         triangles[i] = std::make_shared<Triangle>(Vector3<Real>{vertex0.x, vertex0.y, vertex0.z}, Vector3<Real>{vertex1.x, vertex1.y, vertex1.z}, Vector3<Real>{vertex2.x, vertex2.y, vertex2.z},
             Vector3<Real>{normal0.x, normal0.y, normal0.z}.AsNormalized(), Vector3<Real>{normal1.x, normal1.y, normal1.z}.AsNormalized(), Vector3<Real>{normal2.x, normal2.y, normal2.z}.AsNormalized());
+        triangles[i]->SetMaterialIndex(mesh->mMaterialIndex);
     }
     return std::make_shared<CompoundShape>(triangles);
 }
