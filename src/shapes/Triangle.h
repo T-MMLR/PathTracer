@@ -9,6 +9,7 @@
 
 namespace PT
 {
+	// TODO : move to TriangleMesh and use a SOA instead of AOS
 	class Triangle
 	{
 	public:
@@ -47,6 +48,7 @@ namespace PT
 		}
 
 		[[nodiscard]] RayHit Intersects(SceneNode *holderNode, const Ray<Real>& ray);
+		// TODO : replace by stream-out operator
 		std::ostream& Print(std::ostream& os) const;
 		Vector3<Real> GetVertex0() const;
 		Vector3<Real> GetVertex1() const;
@@ -55,7 +57,12 @@ namespace PT
 		Vector3<Real> GetNormal1() const;
 		Vector3<Real> GetNormal2() const;
 		Vector3<Real> InterpolateNormal(Real u, Real v) const;
-		Vector3<Real> InterpolateNormal(const Vector2<Real> uv) const;
+		Vector3<Real> InterpolateNormal(const Vector2<Real>& uv) const;
+		Vector3<Real> InterpolatePosition(Real u, Real v) const;
+		Vector3<Real> InterpolatePosition(const Vector2<Real>& uv) const;
+		Vector2<Real> UniformSampleToBarycentricCoordinates(const Vector2<Real>& uv) const;
+		void Sample(const Vector2<Real>& uv) const;
+		Real Area() const;
 
 	private:
 		Vector3<Real> p0;

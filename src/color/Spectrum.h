@@ -170,6 +170,23 @@ namespace PT
 			return SampleLinear(static_cast<T>((wavelength - VISIBLE_WAVELENGTH_START) / visible_spectrum_range));
 		}
 
+		constexpr bool IsZero() const
+		{
+			for (size_t i = 0; i < numValues; i++)
+			{
+				if (!Equals(spectrumValues[i], static_cast<T>(0)))
+				{
+					return false;
+				}
+			}
+			return true;
+		}
+
+		constexpr T MaxValue() const
+		{
+			return std::max_element(std::begin(spectrumValues), std::end(spectrumValues));
+		}
+
 		constexpr T Integral() const
 		{
 			T step = (VISIBLE_WAVELENGTH_END - VISIBLE_WAVELENGTH_START) / NUM_SPECTRAL_SAMPLES;
@@ -536,6 +553,27 @@ namespace PT
 			for (size_t i = 0; i < numValues; i++)
 			{
 				this->spectrumValues[i] *= s;
+			}
+			return *this;
+		}
+
+		constexpr Spectrum<T, numValues> operator*(const Spectrum<T, numValues>& s) const
+		{
+			// If any (or both) of the operands are illuminant spectra, the result is an illuminant spectrum
+			Spectrum<T, numValues> product{ 0, usage == SpectrumUsage::ILLUMINANT || s.usage == SpectrumUsage::ILLUMINANT ? SpectrumUsage::ILLUMINANT : SpectrumUsage::REFLECTANCE };
+			for (size_t i = 0; i < numValues; i++)
+			{
+				T product_value = (*this)[i] * s[i];
+				product.spectrumValues[i] = product_value;
+			}
+			return product;
+		}
+
+		constexpr Spectrum<T, numValues>& operator*=(const Spectrum<T, numValues>& s)
+		{
+			for (size_t i = 0; i < numValues; i++)
+			{
+				this->spectrumValues[i] *= s[i];
 			}
 			return *this;
 		}

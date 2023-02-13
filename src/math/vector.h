@@ -7,6 +7,7 @@
 #include <iostream> // std::ostream
 
 #include "math/common.h"
+#include "math/ray.h"
 
 #include "check.h"
 
@@ -66,7 +67,7 @@ namespace PT
 			return *this / Length();
 		}
 
-		constexpr T Dot(const Vector2<T>& v)
+		constexpr T Dot(const Vector2<T>& v) const
 		{
 			return x * v.x + y * v.y;
 		}
@@ -309,14 +310,21 @@ namespace PT
 			return *this / Length();
 		}
 
-		constexpr T Dot(const Vector3<T>& v)
+		constexpr T Dot(const Vector3<T>& v) const
 		{
 			return x * v.x + y * v.y + z * v.z;
 		}
 
-		constexpr Vector3<T> Cross(const Vector3<T>& v)
+		constexpr Vector3<T> Cross(const Vector3<T>& v) const
 		{
 			return Vector3<T>{y * v.z - v.y * z, z * v.x - x * v.z, x * v.y - y * v.x};
+		}
+
+		constexpr Ray<T> RayTo(const Vector3<T>& otherPosition) const
+		{
+			Vector3<T> direction = otherPosition - *this;
+			CHECK(!Equals(direction.SqrLength(), static_cast<T>(0)), "Can't create a ray from two coincident points.");
+			return Ray<T>{ *this, direction.AsNormalized() };
 		}
 
 		constexpr T GetX() const
@@ -607,7 +615,7 @@ namespace PT
 			return *this / Length();
 		}
 
-		constexpr T Dot(const Vector4<T>& v)
+		constexpr T Dot(const Vector4<T>& v) const
 		{
 			return x * v.x + y * v.y + z * v.z + w * v.w;
 		}

@@ -153,7 +153,43 @@ Vector3<Real> Triangle::InterpolateNormal(Real u, Real v) const
 	return normal0 * w + u * normal2 + v * normal1;
 }
 
-Vector3<Real> Triangle::InterpolateNormal(const Vector2<Real> uv) const
+Vector3<Real> Triangle::InterpolateNormal(const Vector2<Real>& uv) const
 {
 	return InterpolateNormal(uv.GetX(), uv.GetY());
+}
+
+Vector3<Real> Triangle::InterpolatePosition(Real u, Real v) const
+{
+	Real w = 1 - u - v;
+	CHECK(Equals(u + v + w, static_cast<Real>(1)), "u + v + w should be equal to 1.");
+	return p0 * w + u * p2 + v * p1;
+}
+
+Vector3<Real> Triangle::InterpolatePosition(const Vector2<Real>& uv) const
+{
+	return InterpolatePosition(uv.GetX(), uv.GetY());
+}
+
+Vector2<Real> Triangle::UniformSampleToBarycentricCoordinates(const Vector2<Real>& uv) const
+{
+	Real s_x = std::sqrt(uv.GetX());
+	return Vector2<Real>{1 - s_x, uv.GetY()* s_x};
+}
+
+void Triangle::Sample(const Vector2<Real>& uv) const
+{
+	Vector2<Real> barycentric_coordinates = UniformSampleToBarycentricCoordinates(uv);
+
+	Vector3<Real> interpolated_position_ws = holderNode->GetGlobalTransform().Transform(InterpolatePosition(barycentric_coordinates));
+	Vector3<Real> interpolated_normal_ws = holderNode->GetGlobalTransform().Transform(InterpolateNormal(barycentric_coordinates).AsNormalized());
+	// TODO : maybe interpolated_normal_ws = Faceforward(cross_product_normals, interpolated_normal_ws);
+	Real pdf = static_cast<Real>(1) / Area();
+}
+
+Real Triangle::Area() const
+{
+	Vector3<Real> p0_world = holderNode->GetGlobalTransform().Transform(p0);
+	Vector3<Real> p1_world = holderNode->GetGlobalTransform().Transform(p2);
+	Vector3<Real> p2_world = holderNode->GetGlobalTransform().Transform(p1);
+	return (p1_world - p0_world).Cross(p2_world - p0_world).Length() / static_cast<Real>(2);
 }

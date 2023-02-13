@@ -35,6 +35,33 @@ namespace PT
 	};
 
 	static_assert(std::size(AOV_NAMES) == static_cast<size_t>(AOV::AOV_NUM) + 1);
+
+	/*template<AOV> struct AOVType;
+
+	template<> struct AOVType<AOV::BEAUTY> {
+		using type = Vector3<Real>;
+	};
+
+	template<> struct AOVType<AOV::ALBEDO> {
+		using type = Vector3<Real>;
+	};
+
+	template<> struct AOVType<AOV::SHAPE_UV> {
+		using type = Vector3<Real>;
+	};
+
+	template<> struct AOVType<AOV::UV> {
+		using type = Vector3<Real>;
+	};
+
+	template<> struct AOVType<AOV::WS_NORMALS> {
+		using type = Vector3<Real>;
+	};
+
+	template<> struct AOVType<AOV::WS_POSITION> {
+		using type = Vector3<Real>;
+	};*/
+
 } // namespace PT
 
 #endif

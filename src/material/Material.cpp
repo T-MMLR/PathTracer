@@ -44,6 +44,11 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> Material::GetEmissive() const
 	return emissive.value();
 }
 
+BRDF Material::GetBRDF() const
+{
+	return brdf;
+}
+
 std::ostream& PT::operator<<(std::ostream& os, const Material& m)
 {
 	os << "Material (" << m.GetName() << ", albedo = " << m.GetAlbedo() << ")";
