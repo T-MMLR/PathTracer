@@ -6,6 +6,60 @@ using namespace PT;
 
 const std::string SceneNode::DEFAULT_NODE_NAME = "Node";
 
+SceneNode::SceneNode(std::string name, std::shared_ptr<Shape> shape, Scene *scene, Matrix4x4<Real> localTransform,
+	std::shared_ptr<SceneNode> parent, std::vector<std::shared_ptr<SceneNode>> children):
+	name{ std::move(name) }, parent{ std::move(parent) }, scene{ scene }, children{ std::move(children) }, shape{ std::move(shape) },
+	localTransform{std::move(localTransform)}
+{
+	CHECK(scene != nullptr, "Scene must not be null.");
+}
+
+static SceneNode* RecursiveNodeMatch(std::function<bool(const SceneNode&)> predicate, SceneNode *currentNode)
+{
+	if (predicate(*currentNode))
+	{
+		return currentNode;
+	}
+	else
+	{
+		for (size_t i = 0; i < currentNode->GetNumChildren(); i++)
+		{
+			SceneNode *matched = RecursiveNodeMatch(predicate, currentNode->GetChild(i).get());
+			if (matched != nullptr)
+			{
+				return matched;
+			}
+		}
+	}
+	return nullptr;
+}
+
+SceneNode* SceneNode::GetFirstNodeMatching(std::function<bool(const SceneNode&)> predicate)
+{
+	return RecursiveNodeMatch(predicate, this);
+}
+
+static void RecursiveNodesMatch(std::function<bool(const SceneNode&)> predicate, SceneNode *currentNode, std::vector<SceneNode*>& matchingNodes)
+{
+	if (predicate(*currentNode))
+	{
+		matchingNodes.push_back(currentNode);
+	}
+
+	for (size_t i = 0; i < currentNode->GetNumChildren(); i++)
+	{
+		RecursiveNodesMatch(predicate, currentNode->GetChild(i).get(), matchingNodes);
+	}
+}
+
+std::vector<SceneNode*> SceneNode::GetAllNodesMatching(
+	std::function<bool(const SceneNode&)> predicate)
+{
+	std::vector<SceneNode*> matching_nodes{};
+	RecursiveNodesMatch(predicate, this, matching_nodes);
+	return matching_nodes;
+}
+
 bool PT::SceneNode::IsRootNode() const
 {
 	return parent == nullptr;
@@ -19,6 +73,11 @@ bool PT::SceneNode::IsLeafNode() const
 bool PT::SceneNode::HasShape() const
 {
 	return shape != nullptr;
+}
+
+Scene* SceneNode::GetScene() const
+{
+	return scene;
 }
 
 const std::string& PT::SceneNode::GetName() const
@@ -77,7 +136,7 @@ RayHit SceneNode::TraceNode(const Ray<Real>& ray)
 	RayHit shape_ray_hit = RayHit::NoHit();
 	if (HasShape())
 	{
-		shape_ray_hit = GetShape()->Intersects(*this, ray);
+		shape_ray_hit = GetShape()->Intersects(ray);
 		/*if (shape_ray_hit)
 		{
 			return shape_ray_hit;

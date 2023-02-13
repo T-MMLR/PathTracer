@@ -72,6 +72,28 @@ const Material& Scene::GetMaterial(size_t index) const
 	return materials[index];
 }
 
+bool Scene::HasLights() const
+{
+	return !lights.empty();
+}
+
+size_t Scene::GetNumLights() const
+{
+	return lights.size();
+}
+
+SceneNode* Scene::GetLight(size_t index)
+{
+	CHECK(index < lights.size(), "The light index should be < lights.size().");
+	return lights[index];
+}
+
+const SceneNode* Scene::GetLight(size_t index) const
+{
+	CHECK(index < lights.size(), "The light index should be < lights.size().");
+	return lights[index];
+}
+
 void Scene::Render(size_t cameraIndex, Film* film, AOV aov)
 {
 	CHECK(film != nullptr, "film shouldn't be null.");
@@ -209,6 +231,19 @@ std::ostream& PT::operator<<(std::ostream& os, Scene& m)
 	else
 	{
 		os << "No materials.\n";
+	}
+
+	if (!m.HasLights())
+	{
+		os << m.GetNumLights() << " lights(s).\n";
+		for (size_t i = 0; i < m.GetNumLights(); i++)
+		{
+			os << " [" << i << "] " << m.GetLight(i)->GetName() << "\n";
+		}
+	}
+	else
+	{
+		os << "No lights.\n";
 	}
 
 	if (m.GetRootNode() != nullptr)

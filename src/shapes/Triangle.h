@@ -9,7 +9,7 @@
 
 namespace PT
 {
-	class Triangle : public Shape
+	class Triangle
 	{
 	public:
 		Triangle(Vector3<Real> p0, Vector3<Real> p1, Vector3<Real> p2, Vector3<Real> commonNormal) : p0{ p0 }, p1{ p1 }, p2{ p2 }, normal0{ commonNormal }, normal1{ commonNormal }, normal2{ commonNormal }
@@ -46,10 +46,8 @@ namespace PT
 			normal2 = normal0;
 		}
 
-		~Triangle() override = default;
-
-		[[nodiscard]] RayHit Intersects(SceneNode& holderNode, const Ray<Real>& ray) override;
-		std::ostream& Print(std::ostream& os, const Shape& s) const override;
+		[[nodiscard]] RayHit Intersects(SceneNode *holderNode, const Ray<Real>& ray);
+		std::ostream& Print(std::ostream& os) const;
 		Vector3<Real> GetVertex0() const;
 		Vector3<Real> GetVertex1() const;
 		Vector3<Real> GetVertex2() const;

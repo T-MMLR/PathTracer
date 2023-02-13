@@ -77,6 +77,21 @@ namespace PT
 	{
 		return static_cast<Real>(CIE_LIN_RGB_TO_XYZ<Real>.GetElement(1, 0) * linear01.GetX() + CIE_LIN_RGB_TO_XYZ<Real>.GetElement(1, 1) * linear01.GetY() + CIE_LIN_RGB_TO_XYZ<Real>.GetElement(1, 2) * linear01.GetZ());
 	}
+
+	template <typename T, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
+	constexpr Vector3<T> ACESTonemapRGBLinear01(const Vector3<T>& hdrLinearRGB01)
+	{
+		// Source : https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/
+		// TODO : also implement https://github.com/TheRealMJP/BakingLab/blob/master/BakingLab/ACES.hlsl
+		T a = static_cast<T>(2.51);
+		T b = static_cast<T>(0.03);
+		T c = static_cast<T>(2.43);
+		T d = static_cast<T>(0.59);
+		T e = static_cast<T>(0.14);
+		return Clamp((hdrLinearRGB01 * (a * hdrLinearRGB01 + b)) / (hdrLinearRGB01 * (c * hdrLinearRGB01 + d) + e), static_cast<T>(0), static_cast<T>(1));
+	}
+
+
 } // namespace PT
 
 #endif

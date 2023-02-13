@@ -1,15 +1,17 @@
 #include "shapes/CompoundShape.h"
 
-#include "SceneNode.h"
-
 using namespace PT;
 
-RayHit CompoundShape::Intersects(SceneNode& holderNode, const Ray<Real>& ray)
+CompoundShape::CompoundShape(SceneNode* holderNode, std::vector<std::shared_ptr<Shape>> shapes) : Shape{holderNode}, shapes{ std::move(shapes) }
+{
+}
+
+RayHit CompoundShape::Intersects(const Ray<Real>& ray)
 {
 	RayHit closest = RayHit::NoHit();
-	for (std::shared_ptr<Shape> shape : shapes)
+	for (const std::shared_ptr<Shape>& shape : shapes)
 	{
-		RayHit hit = shape->Intersects(holderNode, ray);
+		RayHit hit = shape->Intersects(ray);
 		if (hit && (!closest || hit.tValue < closest.tValue))
 		{
 			closest = hit;
@@ -18,11 +20,10 @@ RayHit CompoundShape::Intersects(SceneNode& holderNode, const Ray<Real>& ray)
 	return closest;
 }
 
-std::ostream& PT::CompoundShape::Print(std::ostream& os, const Shape& s) const
+std::ostream& CompoundShape::Print(std::ostream& os) const
 {
-	const CompoundShape& compound = dynamic_cast<const CompoundShape&>(s);
-	os << "CompoundShape : " << compound.shapes.size() << " shape(s) {\n";
-	for (const std::shared_ptr<Shape>& shape : compound.shapes)
+	os << "CompoundShape : " << shapes.size() << " shapes(s) {\n";
+	for (const std::shared_ptr<Shape>& shape : shapes)
 	{
 		os << *shape << "\n";
 	}

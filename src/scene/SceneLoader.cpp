@@ -8,8 +8,11 @@
 
 #include "scene/SceneLoader.h"
 #include "shapes/Triangle.h"
+#include "shapes/CompoundShape.h"
 
 using namespace PT;
+
+SceneLoader::SceneLoader(RGBSpectrumConversionMethod rgbConversionMethod) : rgbConversionMethod{rgbConversionMethod} {}
 
 std::shared_ptr<Scene> PT::SceneLoader::LoadScene(const char* path) const
 {
@@ -42,14 +45,23 @@ std::shared_ptr<Scene> PT::SceneLoader::LoadScene(const char* path) const
         }
     }
 
-    std::shared_ptr<SceneNode> root_node = LoadSceneNode(assimp_scene, assimp_scene->mRootNode);
+    std::shared_ptr<Scene> scene = std::make_shared<Scene>(name);
+
+    std::shared_ptr<SceneNode> root_node = LoadSceneNode(assimp_scene, scene, assimp_scene->mRootNode);
+
+    if (root_node != nullptr)
+    {
+        root_node->UpdateGlobalTransformDownwards();
+    }
+
+    scene->rootNode = root_node;
 
     std::vector<Camera> cameras{};
     if (!assimp_scene->HasCameras() || root_node == nullptr)
     {
         // TODO : check if the identity matrix is the correct orientation for a camera facing world forward (-Z)
         OutputDebugString("Warning : no camera found in the file, creating a default one.");
-        std::shared_ptr<SceneNode> default_camera_node = std::make_shared<SceneNode>("DEFAULT CAMERA NODE", nullptr, Matrix4x4<Real>::Identity(), root_node);
+        std::shared_ptr<SceneNode> default_camera_node = std::make_shared<SceneNode>("DEFAULT CAMERA NODE", nullptr, scene.get(), Matrix4x4<Real>::Identity(), root_node);
         root_node->children.push_back(default_camera_node);
         cameras.emplace_back(default_camera_node, Camera::DEFAULT_NEAR_PLANE_DISTANCE, Camera::DEFAULT_FAR_PLANE_DISTANCE, Camera::DEFAULT_HORIZONTAL_FOV, 1.0f);
     }
@@ -63,12 +75,13 @@ std::shared_ptr<Scene> PT::SceneLoader::LoadScene(const char* path) const
         }
     }
 
+    scene->cameras = cameras;
+
     std::vector<Material> materials{};
     if (!assimp_scene->HasMaterials())
     {
-        // TODO : create default material
         OutputDebugString("Warning : no materials found in the file, creating a default one.");
-        materials.push_back(Material{ "DefaultMaterial", Spectrum<Real, NUM_SPECTRAL_SAMPLES>::FromLinearRGB01(Vector3<Real>{1, 0, 1}, SpectrumUsage::REFLECTANCE) });
+        materials.push_back(Material{ "DefaultMaterial", Spectrum<Real, NUM_SPECTRAL_SAMPLES>::FromLinearRGB01(Vector3<Real>{1, 0, 1}, SpectrumUsage::REFLECTANCE, rgbConversionMethod) });
     }
     else
     {
@@ -79,13 +92,14 @@ std::shared_ptr<Scene> PT::SceneLoader::LoadScene(const char* path) const
         }
     }
 
+    scene->materials = materials;
 
-    if (root_node != nullptr)
-    {
-        root_node->UpdateGlobalTransformDownwards();
-    }
+    std::vector<SceneNode*> lights = scene->rootNode->GetAllNodesMatching([](const SceneNode& currentNode)
+        {
+            return currentNode.HasShape() && currentNode.GetShape()->HasMaterial() && currentNode.GetScene()->GetMaterial(currentNode.GetShape()->GetMaterialIndex()).HasEmissive();
+        });
+    scene->lights = lights;
 
-    std::shared_ptr<Scene> scene = std::make_shared<Scene>(name, root_node, cameras, 0, materials);
 	return scene;
 }
 
@@ -97,7 +111,7 @@ static std::ostream& operator<<(std::ostream& os, const aiMatrix4x4& m)
 }
 #endif
 
-std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiScene* scene, const aiNode* node, std::shared_ptr<SceneNode> parent) const
+std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiScene* assimpScene, std::shared_ptr<Scene> scene, const aiNode* node, std::shared_ptr<SceneNode> parent) const
 {
     if (node == nullptr)
     {
@@ -112,7 +126,7 @@ std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiScene* scene, 
     }
 
     Matrix4x4<Real> matrix = ConvertAssimpMatrix(node->mTransformation);
-    std::shared_ptr<SceneNode> scene_node = std::make_shared<SceneNode>(name, nullptr, matrix, parent);
+    std::shared_ptr<SceneNode> scene_node = std::make_shared<SceneNode>(name, nullptr, scene.get(), matrix, parent);
 
     std::shared_ptr<Shape> shape = nullptr;
 
@@ -123,9 +137,9 @@ std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiScene* scene, 
         for (unsigned int i = 0; i < node->mNumMeshes; i++)
         {
             const unsigned int mesh_index = node->mMeshes[i];
-            CHECK(mesh_index < scene->mNumMeshes, "Invalid mesh index.");
-            const aiMesh* const mesh = scene->mMeshes[mesh_index];
-            meshes[i] = LoadMesh(mesh);
+            CHECK(mesh_index < assimpScene->mNumMeshes, "Invalid mesh index.");
+            const aiMesh* const mesh = assimpScene->mMeshes[mesh_index];
+            meshes[i] = LoadMesh(mesh, scene_node);
         }
 
         if (node->mNumMeshes == 1)
@@ -134,7 +148,7 @@ std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiScene* scene, 
         }
         else
         {
-			shape = std::make_shared<CompoundShape>(meshes);
+			shape = std::make_shared<CompoundShape>(scene_node.get(), meshes);
         }
     }
     
@@ -144,7 +158,7 @@ std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiScene* scene, 
     children.resize(node->mNumChildren);
     for (unsigned int i = 0; i < node->mNumChildren; i++)
     {
-        children[i] = LoadSceneNode(scene, node->mChildren[i], scene_node);
+        children[i] = LoadSceneNode(assimpScene, scene, node->mChildren[i], scene_node);
     }
 
     scene_node->children = children;
@@ -161,7 +175,6 @@ Camera SceneLoader::LoadCamera(const aiCamera* camera, const std::shared_ptr<Sce
     // This is an additional matrix that specifies a look-at transformation
     camera->GetCameraMatrix(camera_matrix);
 	Matrix4x4<Real> camera_matrix_converted = ConvertAssimpMatrix(camera_matrix);
-	// camera_node->localTransform *= camera_matrix_converted;
     // The FOV from Assimp is half the FOV
     return Camera{ camera_node, camera->mClipPlaneNear, camera->mClipPlaneFar, RadToDeg(camera->mHorizontalFOV * 2), 1.0f };
 }
@@ -187,10 +200,22 @@ Material SceneLoader::LoadMaterial(const aiMaterial* material) const
         CHECK(linearRGB01.GetZ() >= 0 && linearRGB01.GetZ() <= 1, "The B component of the loaded colors is not within [0 ; 1].");
 
         Vector3<Real> xyz = LinearRGBToXYZ(linearRGB01);
-        material_albedo = Spectrum<Real, NUM_SPECTRAL_SAMPLES>::FromLinearRGB01(linearRGB01, SpectrumUsage::REFLECTANCE, RGBSpectrumConversionMethod::SMITS_1999);
+        material_albedo = Spectrum<Real, NUM_SPECTRAL_SAMPLES>::FromLinearRGB01(linearRGB01, SpectrumUsage::REFLECTANCE, rgbConversionMethod);
     }
 
-    return Material(material_name, material_albedo);
+    aiColor3D emissive;
+    std::optional<Spectrum<Real, NUM_SPECTRAL_SAMPLES>> material_emissive{ std::nullopt };
+    if (material->Get(AI_MATKEY_COLOR_EMISSIVE, emissive) == AI_SUCCESS)
+    {
+        Vector3<Real> linearRGB01_emissive{ emissive.r, emissive.g, emissive.b };
+        if (!linearRGB01_emissive.IsZero())
+        {
+	        // The material is a light
+            material_emissive = Spectrum<Real, NUM_SPECTRAL_SAMPLES>::FromLinearRGB01(linearRGB01_emissive, SpectrumUsage::ILLUMINANT, rgbConversionMethod);
+        }
+    }
+
+    return Material{ material_name, material_albedo, material_emissive };
 }
 
 /**
@@ -218,11 +243,11 @@ Matrix4x4<Real> SceneLoader::ConvertAssimpMatrix(const aiMatrix4x4& matrix) cons
     };
 }
 
-std::shared_ptr<CompoundShape> SceneLoader::LoadMesh(const aiMesh* mesh) const
+std::shared_ptr<TriangleMesh> SceneLoader::LoadMesh(const aiMesh* mesh, std::shared_ptr<SceneNode> holderNode) const
 {
     CHECK((mesh->mPrimitiveTypes & aiPrimitiveType::aiPrimitiveType_TRIANGLE) != 0, "The mesh should only contain triangle primitives.");
-    std::vector<std::shared_ptr<Shape>> triangles{};
-    triangles.resize(mesh->mNumFaces);
+    std::vector<Triangle> triangles{};
+    triangles.reserve(mesh->mNumFaces);
     for (unsigned int i = 0; i < mesh->mNumFaces; i++)
     {
         aiFace face = mesh->mFaces[i];
@@ -243,9 +268,8 @@ std::shared_ptr<CompoundShape> SceneLoader::LoadMesh(const aiMesh* mesh) const
         aiVector3D normal2 = mesh->mNormals[index2];
 
         // Computes normal from cross product of edge vectors
-        triangles[i] = std::make_shared<Triangle>(Vector3<Real>{vertex0.x, vertex0.y, vertex0.z}, Vector3<Real>{vertex1.x, vertex1.y, vertex1.z}, Vector3<Real>{vertex2.x, vertex2.y, vertex2.z},
+        triangles.emplace_back(Vector3<Real>{vertex0.x, vertex0.y, vertex0.z}, Vector3<Real>{vertex1.x, vertex1.y, vertex1.z}, Vector3<Real>{vertex2.x, vertex2.y, vertex2.z},
             Vector3<Real>{normal0.x, normal0.y, normal0.z}.AsNormalized(), Vector3<Real>{normal1.x, normal1.y, normal1.z}.AsNormalized(), Vector3<Real>{normal2.x, normal2.y, normal2.z}.AsNormalized());
-        triangles[i]->SetMaterialIndex(mesh->mMaterialIndex);
     }
-    return std::make_shared<CompoundShape>(triangles);
+    return std::make_shared<TriangleMesh>(mesh->mMaterialIndex, holderNode.get(), triangles);
 }

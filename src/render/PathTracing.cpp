@@ -32,6 +32,8 @@ static Spectrum<Real, NUM_SPECTRAL_SAMPLES> SampleOneLight(Scene& scene, std::mt
 	*/
 }
 
+
+// TODO : call that, and then convert to RGB, apply exposure, then tonemap and apply gamma correction (https://blog.demofox.org/2020/06/06/casual-shadertoy-path-tracing-2-image-improvement-and-glossy-reflections/)
 Spectrum<Real, NUM_SPECTRAL_SAMPLES> PathTracing::Render(size_t pixelX, size_t pixelY, size_t tileX, size_t tileY, size_t samples, Scene *scene, Camera& camera, Film *film)
 {
 	static std::mt19937_64 rand;
@@ -42,7 +44,7 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> PathTracing::Render(size_t pixelX, size_t p
 	bool any_hit = false;
 	for (size_t sample = 0; sample < samples; sample++)
 	{
-		// Offset pixel sample
+		// Offset pixel sample (jittering)
 		Real pixel_x_offset = pixelX + dis(rand);
 		Real pixel_y_offset = pixelY + dis(rand);
 
@@ -81,6 +83,7 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> PathTracing::Render(size_t pixelX, size_t p
 					/*any_hit = true;
 
 					// Direct lighting
+					// specular is always false in EstimateDirect
 					li += throughput * SampleOneLight();
 
 

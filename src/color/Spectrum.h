@@ -123,6 +123,11 @@ namespace PT
 			std::fill_n(s.spectrumValues, numValues, static_cast<T>(0));
 		}
 
+		constexpr SpectrumUsage GetUsage() const
+		{
+			return usage;
+		}
+
 		template<typename U, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
 		constexpr T SampleNearestNeighbour(U index) const
 		{

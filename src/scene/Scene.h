@@ -16,6 +16,7 @@
 namespace PT
 {
 	class SceneNode;
+	class SceneLoader;
 
 	class Scene
 	{
@@ -26,6 +27,9 @@ namespace PT
 		{
 			CHECK(this->cameras.empty() || mainCameraIndex < this->cameras.size(), "The main camera index should be < cameras.size() if cameras is not empty.");
 		}
+
+		Scene(std::string name) : name{ std::move(name) }, rootNode{ nullptr }, cameras{}, mainCameraIndex{ 0 }, materials{ }
+		{}
 
 		[[nodiscard]] std::shared_ptr<SceneNode> GetRootNode() const;
 		[[nodiscard]] const std::string& GetName() const;
@@ -38,12 +42,17 @@ namespace PT
 		size_t GetNumMaterials() const;
 		Material& GetMaterial(size_t index);
 		const Material& GetMaterial(size_t index) const;
+		bool HasLights() const;
+		size_t GetNumLights() const;
+		SceneNode* GetLight(size_t index);
+		const SceneNode* GetLight(size_t index) const;
 		[[deprecated]]
 		void Render(size_t cameraIndex, Film* film, AOV aov = AOV::BEAUTY);
 		RayHit TraceScene(const Ray<Real>& ray) const;
 
 		static const std::string DEFAULT_SCENE_NAME;
 
+		friend class SceneLoader;
 		friend std::ostream& operator<<(std::ostream& os, Scene& m);
 	private:
 		std::string name;
@@ -51,6 +60,7 @@ namespace PT
 		std::vector<Camera> cameras;
 		size_t mainCameraIndex;
 		std::vector<Material> materials;
+		std::vector<SceneNode*> lights;
 	};
 } // namespace PT
 

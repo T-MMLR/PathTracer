@@ -31,7 +31,7 @@ target_include_directories(TestCommonMath PUBLIC "../src/shapes/")
 target_link_libraries(TestCommonMath PRIVATE assimp::assimp)
 add_test (NAME TestCommonMath COMMAND TestCommonMath)
 
-add_executable (TestRay "test_ray.cpp" "../src/shapes/Shape.cpp" "../src/shapes/Triangle.cpp" "../src/scene/SceneNode.cpp")
+add_executable (TestRay "test_ray.cpp" "../src/shapes/Shape.cpp" "../src/shapes/Triangle.cpp" "../src/shapes/TriangleMesh.cpp" "../src/scene/SceneNode.cpp")
 set_property(TARGET TestRay PROPERTY CXX_STANDARD 23)
 target_include_directories(TestRay PUBLIC "../")
 target_include_directories(TestRay PUBLIC "../src/")

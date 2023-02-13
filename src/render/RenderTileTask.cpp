@@ -43,7 +43,7 @@ Vector3<Real> RenderTileTask::PerPixel(const RayHit& hit, Scene *scene, size_t p
 	case AOV::SCREEN_COORDINATES:
 		return Vector3<Real>{Clamp(((ndc_x + 1) / 2) * 255, static_cast<Real>(0), static_cast<Real>(255)), Clamp(((ndc_y + 1) / 2) * 255, static_cast<Real>(0), static_cast<Real>(255)), 0};
 	case AOV::DEPTH:
-		return Vector3<Real>{Clamp(hit.tValue / camera.GetFarPlaneDistance(), static_cast<Real>(0), static_cast<Real>(1))};
+		return Vector3<Real>{Clamp(hit.tValue / camera.GetFarPlaneDistance(), static_cast<Real>(0), static_cast<Real>(1)) * 255};
 	}
 
 	return Film::ERROR_COLOR;

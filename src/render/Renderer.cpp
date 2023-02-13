@@ -45,6 +45,15 @@ size_t Renderer::GetNumAwaitingTasks() const
 	return awaitingTasks.size();
 }
 
+void Renderer::Wait()
+{
+	std::unique_lock lock(busyMutex);
+	while (busyThreadsCount > 0)
+	{
+		busy.wait(lock);
+	}
+}
+
 void Renderer::WaitAndClearFilm(Film* film)
 {
 	std::unique_lock lock(busyMutex);

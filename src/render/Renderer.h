@@ -23,6 +23,7 @@ namespace PT
 		void CancelRender();
 		void AddTask(const RenderTileTask& task);
 		size_t GetNumAwaitingTasks() const;
+		void Wait();
 		void WaitAndClearFilm(Film *film);
 		void RenderScene(Scene* scene, Camera& camera, Film* film, std::optional<Bounds2<size_t>> renderRegion, AOV aov = AOV::BEAUTY);
 	private:

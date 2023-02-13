@@ -15,10 +15,13 @@
 #define NOMINMAX
 #include <windows.h>
 #include <wrl.h>
+#include <shellapi.h>
 
 #include <assimp/Importer.hpp>      // C++ importer interface
 #include <assimp/scene.h>           // Output data structure
 #include <assimp/postprocess.h>     // Post processing flags
+
+#include <OpenImageIO/imageio.h>
 
 #include "PathTracer.h"
 
@@ -38,6 +41,8 @@ using namespace PT;
 #endif
 
 using namespace Microsoft::WRL;
+
+using namespace OIIO;
 
 
 // Use WARP adapter
@@ -272,10 +277,10 @@ void Resize(uint32_t width, uint32_t height)
             if (corrected_bounds.has_value())
             {
                 renderRegion = corrected_bounds.value();
-                draggedRectRenderRegion.right = renderRegion.GetTopRightCorner().GetX();
-                draggedRectRenderRegion.left = renderRegion.GetOrigin().GetX();
-                draggedRectRenderRegion.top = film->GetHeight() - renderRegion.GetOrigin().GetY() - 1;
-                draggedRectRenderRegion.bottom = film->GetHeight() - renderRegion.GetTopRightCorner().GetY() - 1;
+                draggedRectRenderRegion.right = static_cast<LONG>(renderRegion.GetTopRightCorner().GetX());
+                draggedRectRenderRegion.left = static_cast<LONG>(renderRegion.GetOrigin().GetX());
+                draggedRectRenderRegion.top = static_cast<LONG>(film->GetHeight() - renderRegion.GetOrigin().GetY() - 1);
+                draggedRectRenderRegion.bottom = static_cast<LONG>(film->GetHeight() - renderRegion.GetTopRightCorner().GetY() - 1);
             }
             else
             {
@@ -592,6 +597,60 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
     AllocConsole();
     BindStdHandlesToConsole();
 
+    RGBSpectrumConversionMethod conversion_method{ RGBSpectrumConversionMethod::SCOTT_BURNS };
+    std::wstring output_file_name{ L"" };
+    bool output_to_file{ false };
+
+    int num_args{ 0 };
+    LPWSTR *args{ 0 };
+    if ((args = CommandLineToArgvW(pCmdLine, &num_args)) == 0)
+    {
+        return EXIT_FAILURE;
+    }
+
+    for (int i = 1; i < num_args; i++)
+    {
+	    if (wcscmp(args[i], L"-rgbToSpectrumMethod") == 0)
+	    {
+		    if (i >= num_args - 1)
+		    {
+                OutputDebugString("Missing required parameter after -rgbToSpectrumMethod : [smits1999, scottburns].\n");
+                return EXIT_FAILURE;
+		    }
+            else
+            {
+                if (wcscmp(args[i + 1], L"smits1999") == 0)
+                {
+                    conversion_method = RGBSpectrumConversionMethod::SMITS_1999;
+                }
+                else if (wcscmp(args[i + 1], L"scottburns") == 0)
+                {
+                    conversion_method = RGBSpectrumConversionMethod::SCOTT_BURNS;
+                }
+                else
+                {
+                    OutputDebugString("Unknown parameter for -rgbToSpectrumMethod, valid parameter values are : [smits1999, scottburns].\n");
+                }
+                i++;
+            }
+	    }
+        else if (wcscmp(args[i], L"-out") == 0)
+        {
+            if (i >= num_args - 1)
+            {
+                OutputDebugString("Missing required parameter after -out : file name.\n");
+                return EXIT_FAILURE;
+            }
+            else
+            {
+                output_file_name = args[i + 1];
+                output_to_file = true;
+                i++;
+            }
+        }
+    }
+
+
     // hInstance is a handle to the current module
     // hPrevInstance is 0 (legacy parameter)
     // pCmdLine is the command line string
@@ -613,8 +672,8 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
     // Initialize the global window rect variable.
     ::GetWindowRect(g_hWnd, &g_WindowRect);
 
-    SceneLoader loader{};
-    scene = loader.LoadScene(R"(C:\Users\timgo\Desktop\Cours Master\S2\Memoire\PathTracer\data\TestMaterials.gltf)");
+    SceneLoader loader{conversion_method};
+    scene = loader.LoadScene(R"(C:\Users\timgo\Desktop\Cours Master\S2\Memoire\PathTracer\data\TestEmission.gltf)");
     OutputDebugString("Loaded scene.\n");
     if (scene == nullptr)
     {
@@ -697,23 +756,40 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
 
     /*Vector3<Real> xyz = test_red2.ToXYZ();
 	std::cout << "XYZ : " << xyz << "|" << xyz / (xyz.GetX() + xyz.GetY() + xyz.GetZ()) << std::endl;
-    std::cout << XYZToLinearRGB(test_red2.ToXYZ()) << std::endl;
-    std::cout << XYZ_Y_INTEGRAL << std::endl;*/
+	std::cout << XYZToLinearRGB(test_red2.ToXYZ()) << std::endl;
+	std::cout << XYZ_Y_INTEGRAL << std::endl;*/
 
-    ::ShowWindow(g_hWnd, SW_SHOW);
-    MSG msg = {};
-    while (msg.message != WM_QUIT)
+    if (output_to_file)
     {
-        if (::PeekMessage(&msg, NULL, 0, 0, PM_REMOVE))
+        renderer.Wait();
+        std::unique_ptr<ImageOutput> out = ImageOutput::create(output_file_name);
+        if (!out)
         {
-            ::TranslateMessage(&msg);
-            ::DispatchMessage(&msg);
+            return EXIT_FAILURE;
         }
-        else
+        ImageSpec spec(static_cast<int>(film->GetWidth()), static_cast<int>(film->GetHeight()), 3, TypeDesc::UINT8);
+        out->open(output_file_name, spec);
+        out->write_image(TypeDesc::UINT8, film->GetBgrBuffer());
+        out->close();
+    }
+    else
+    {
+        ::ShowWindow(g_hWnd, SW_SHOW);
+        MSG msg = {};
+        while (msg.message != WM_QUIT)
         {
-            UpdateWindow(g_hWnd);
+            if (::PeekMessage(&msg, NULL, 0, 0, PM_REMOVE))
+            {
+                ::TranslateMessage(&msg);
+                ::DispatchMessage(&msg);
+            }
+            else
+            {
+                UpdateWindow(g_hWnd);
+            }
         }
     }
+
     delete film;
     DeleteObject(hBitmap);
     return EXIT_SUCCESS;

@@ -7,6 +7,7 @@
 #include <string> // std::string
 #include <vector>
 #include <utility> // std::move
+#include <functional> // std::function
 
 #include "PathTracer.h"
 #include "shapes/Shape.h"
@@ -15,24 +16,27 @@
 
 namespace PT
 {
+	class Scene;
+
 	enum class NodeType
 	{
-		SHAPE,
-		LIGHT,
-		CAMERA,
+		SHAPE = 1,
+		LIGHT = 2,
+		CAMERA = 4,
 		NONE,
 	};
 
 	class SceneNode : public std::enable_shared_from_this<SceneNode>
 	{
 	public:
-		SceneNode(std::string name, std::shared_ptr<Shape> shape, Matrix4x4<Real> localTransform = Matrix4x4<Real>::Identity(), std::shared_ptr<SceneNode> parent = nullptr, std::vector<std::shared_ptr<SceneNode>> children = {}) :
-			name{ std::move(name) }, parent{std::move(parent)}, children{std::move(children)}, shape{std::move(shape)},
-			localTransform{std::move(localTransform)} {}
+		SceneNode(std::string name, std::shared_ptr<Shape> shape, Scene *scene, Matrix4x4<Real> localTransform = Matrix4x4<Real>::Identity(), std::shared_ptr<SceneNode> parent = nullptr, std::vector<std::shared_ptr<SceneNode>> children = {});
 
+		SceneNode* GetFirstNodeMatching(std::function<bool(const SceneNode&)> predicate);
+		std::vector<SceneNode*> GetAllNodesMatching(std::function<bool(const SceneNode&)> predicate);
 		bool IsRootNode() const;
 		bool IsLeafNode() const;
 		bool HasShape() const;
+		Scene* GetScene() const;
 		[[nodiscard]] const std::string& GetName() const;
 		[[nodiscard]] std::shared_ptr<SceneNode> FindNodeByName(const std::string& nodeName);
 		[[nodiscard]] std::shared_ptr<Shape> GetShape() const;
@@ -50,6 +54,7 @@ namespace PT
 	private:
 		std::string name;
 		std::shared_ptr<SceneNode> parent;
+		Scene* scene;
 		std::vector<std::shared_ptr<SceneNode>> children;
 		std::shared_ptr<Shape> shape;
 		Matrix4x4<Real> localTransform;

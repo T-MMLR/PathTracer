@@ -7,7 +7,7 @@
 using namespace PT;
 
 
-RayHit Triangle::Intersects(SceneNode& holderNode, const Ray<Real>& ray)
+RayHit Triangle::Intersects(SceneNode *holderNode, const Ray<Real>& ray)
 {
 	/*
 	 * Möller-Trumbore algorithm
@@ -60,9 +60,9 @@ RayHit Triangle::Intersects(SceneNode& holderNode, const Ray<Real>& ray)
 	 */
 
 	// Swap points p2 and p1 from clock-wise to counter-clockwise for the algorithm
-	Vector3<Real> p0_world = holderNode.GetGlobalTransform().Transform(p0);
-	Vector3<Real> p1_world = holderNode.GetGlobalTransform().Transform(p2);
-	Vector3<Real> p2_world = holderNode.GetGlobalTransform().Transform(p1);
+	Vector3<Real> p0_world = holderNode->GetGlobalTransform().Transform(p0);
+	Vector3<Real> p1_world = holderNode->GetGlobalTransform().Transform(p2);
+	Vector3<Real> p2_world = holderNode->GetGlobalTransform().Transform(p1);
 	// First edge
 	Vector3<Real> p0p1 = p1_world - p0_world;
 	// Second edge
@@ -101,7 +101,7 @@ RayHit Triangle::Intersects(SceneNode& holderNode, const Ray<Real>& ray)
 	Real tValue = f * p0p2.Dot(q);
 	if (tValue > REAL_EPSILON)
 	{
-		return RayHit{ tValue, ray(tValue), holderNode.GetGlobalTransform().Transform(InterpolateNormal(u, v).AsNormalized(), false), Vector2<Real>{u, v}, &holderNode, shared_from_this() };
+		return RayHit{ tValue, ray(tValue), holderNode->GetGlobalTransform().Transform(InterpolateNormal(u, v).AsNormalized(), false), Vector2<Real>{u, v}, holderNode, holderNode->GetShape() };
 	}
 	else
 	{
@@ -110,10 +110,9 @@ RayHit Triangle::Intersects(SceneNode& holderNode, const Ray<Real>& ray)
 	}
 }
 
-std::ostream& Triangle::Print(std::ostream& os, const Shape& s) const
+std::ostream& Triangle::Print(std::ostream& os) const
 {
-	const Triangle& triangle = dynamic_cast<const Triangle&>(s);
-	os << "Triangle (" << triangle.p0 << ", " << triangle.p1 << ", " << triangle.p2 << ")";
+	os << "Triangle (" << p0 << ", " << p1 << ", " << p2 << ")";
 	return os;
 }
 

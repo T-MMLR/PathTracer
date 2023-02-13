@@ -4,7 +4,19 @@ using namespace PT;
 
 std::ostream& PT::operator<<(std::ostream& os, const Shape& s)
 {
-	return s.Print(os, s);
+	return s.Print(os);
+}
+
+Shape::Shape(const std::optional<size_t>& materialIndex, SceneNode* holderNode): materialIndex{ materialIndex },
+	holderNode{ holderNode }
+{
+	CHECK(holderNode != nullptr, "The holder node of a Shape instance must not be null.");
+}
+
+Shape::Shape(SceneNode* holderNode): materialIndex{ std::nullopt },
+                                     holderNode{ holderNode }
+{
+	CHECK(holderNode != nullptr, "The holder node of a Shape instance must not be null.");
 }
 
 bool Shape::HasMaterial() const

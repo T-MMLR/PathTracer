@@ -15,12 +15,12 @@ namespace PT
 	class CompoundShape : public Shape
 	{
 	public:
-		explicit CompoundShape(std::vector<std::shared_ptr<Shape>> shapes) : shapes{ std::move(shapes) } {}
+		explicit CompoundShape(SceneNode* holderNode, std::vector<std::shared_ptr<Shape>> shapes);
 
 		~CompoundShape() override = default;
 
-		[[nodiscard]] RayHit Intersects(SceneNode& holderNode, const Ray<Real>& ray) override;
-		std::ostream& Print(std::ostream& os, const Shape& s) const override;
+		[[nodiscard]] RayHit Intersects(const Ray<Real>& ray) override;
+		std::ostream& Print(std::ostream& os) const override;
 
 	private:
 		std::vector<std::shared_ptr<Shape>> shapes;
