@@ -1,5 +1,4 @@
 #include "render/PathTracing.h"
-#include "scene/SceneLoader.h"
 
 #include <random>
 
@@ -18,25 +17,28 @@ PathTracing::PathTracing(size_t pathDepth, Real russianRouletteThreshold) : path
 	CHECK(russianRouletteThreshold >= 0 && russianRouletteThreshold <= 1, "The russian roulette threshold should be within [0 ; 1].");
 }
 
+/*
 static Real BalanceHeuristic(int nf, Real fPdf, int ng, Real gPdf) {
 	return (nf * fPdf) / (nf * fPdf + ng * gPdf);
-}
+}*/
 
-static Real PowerHeuristic(int nf, Real fPdf, int ng, Real gPdf) {
-	Real f = nf * fPdf, g = ng * gPdf;
+static Real PowerHeuristic(size_t nf, Real fPdf, size_t ng, Real gPdf) {
+	Real f = nf * fPdf;
+	Real g = ng * gPdf;
 	return (f * f) / (f * f + g * g);
 }
 
-static Spectrum<Real, NUM_SPECTRAL_SAMPLES> SampleLi(RayHit& hit, Scene& scene, SceneNode* light, Vector2<Real> sample, _Out_ Real* outSampledPointPDF, _Out_ Vector3<Real>* outSurfaceLightIncomingDirection, _Out_ RayHit* outSampledPositionOnLight, std::mt19937_64& rand)
+static Spectrum<Real, NUM_SPECTRAL_SAMPLES> SampleLi(RayHit& hit, Scene& scene, SceneNode *light, Vector2<Real> sample, _Out_ Real* outSampledPointPDF, _Out_ Vector3<Real>* outSurfaceLightIncomingDirection, _Out_ RayHit* outSampledPositionOnLight, std::mt19937_64&)
 {
-	*outSampledPositionOnLight = hit.HitShape->Sample(hit, sample, outSampledPointPDF);
+	//SampleLi does not take occlusion into account, this is handled outside of this function, which is why we need to return the sampled point on the surface of the light
+	*outSampledPositionOnLight = light->GetShape()->Sample(hit, sample, outSampledPointPDF);
 
 	if (Equals(*outSampledPointPDF, static_cast<Real>(0)) || Equals((outSampledPositionOnLight->HitPosition - hit.HitPosition).SqrLength(), static_cast<Real>(0))) {
 		*outSampledPointPDF = 0;
 		return Spectrum<Real, NUM_SPECTRAL_SAMPLES>{static_cast<Real>(0), SpectrumUsage::ILLUMINANT};
 	}
 
-	// omega_i
+	// omega_i : incoming direction from the point on the surface being shaded to the position on the surface of the light
 	*outSurfaceLightIncomingDirection = (outSampledPositionOnLight->HitPosition - hit.HitPosition).AsNormalized();
 	// TODO :  https://github.com/mmp/pbrt-v3/blob/aaa552a4b9cbf9dccb71450f47b268e0ed6370e2/src/lights/diffuse.cpp#L79
 
@@ -47,24 +49,26 @@ static Spectrum<Real, NUM_SPECTRAL_SAMPLES> SampleLi(RayHit& hit, Scene& scene, 
     }
 	 *
 	 */
-	constexpr bool two_sided = false;
-	return (two_sided || hit.HitNormal.Dot(-*outSurfaceLightIncomingDirection) > 0) ? scene.GetMaterial(hit.HitShape->GetMaterialIndex()).GetEmissive() : Spectrum<Real, NUM_SPECTRAL_SAMPLES>{0, SpectrumUsage::ILLUMINANT};
+	constexpr bool two_sided = true;
+	return (two_sided || hit.HitNormal.Dot(-*outSurfaceLightIncomingDirection) > 0) ? scene.GetMaterial(light->GetShape()->GetMaterialIndex()).GetEmissive() : Spectrum<Real, NUM_SPECTRAL_SAMPLES>{0, SpectrumUsage::ILLUMINANT};
 }
 
 static Spectrum<Real, NUM_SPECTRAL_SAMPLES> EstimateDirectLight(RayHit& hit, const Vector3<Real>& rayDirection, Scene& scene, SceneNode *light, std::mt19937_64& rand)
 {
 	CHECK(light->HasShape(), "The randomly selected light doesn't have a Shape.");
 	CHECK(light->GetShape()->HasMaterial(), "The randomly selected light's shape doesn't have a material.");
-	Material& material = scene.GetMaterial(light->GetShape()->GetMaterialIndex());
-	CHECK(material.HasEmissive(), "The randomly selected light's material is not emissive.");
+	Material& light_material = scene.GetMaterial(light->GetShape()->GetMaterialIndex());
+	CHECK(light_material.HasEmissive(), "The randomly selected light's material is not emissive.");
+	Material& surface_material = scene.GetMaterial(hit.HitShape->GetMaterialIndex());
 
 	std::uniform_real_distribution<Real> dis{ static_cast<Real>(0), static_cast<Real>(1) };
 
 	Spectrum<Real, NUM_SPECTRAL_SAMPLES> direct{ 0, SpectrumUsage::ILLUMINANT };
 
-	// Generate random 2D sample, for smapling a position on the light
+	// Generate random 2D sample, for sampling a position on the light
 	Vector2<Real> sample{ dis(rand), dis(rand) };
 
+	// Source wo : https://github.com/mmp/pbrt-v3/blob/aaa552a4b9cbf9dccb71450f47b268e0ed6370e2/src/shapes/triangle.cpp#L341
 	Vector3<Real> wo = -rayDirection;
 
 	// Sample light
@@ -75,18 +79,17 @@ static Spectrum<Real, NUM_SPECTRAL_SAMPLES> EstimateDirectLight(RayHit& hit, con
 	RayHit sampled_position_light_surface = RayHit::NoHit();
 	// light_pdf = PDF of the sampled incoming direction, from light source to surface
 	Spectrum<Real, NUM_SPECTRAL_SAMPLES> incoming_at_surface = SampleLi(hit, scene, light, sample, &light_pdf, &sampled_wi, &sampled_position_light_surface, rand);
+
 	if (light_pdf > 0 && !incoming_at_surface.IsZero())
 	{
-		BRDF surface_brdf = material.GetBRDF();
-		
-		Spectrum<Real, NUM_SPECTRAL_SAMPLES> refl = surface_brdf.f(wo, sampled_wi) * std::abs(sampled_wi.Dot(hit.HitNormal));
-		brdf_pdf = material.PDF(wo, sampled_wi);
+		Spectrum<Real, NUM_SPECTRAL_SAMPLES> refl = surface_material.f(hit, wo, sampled_wi) * std::max(static_cast<Real>(0), sampled_wi.Dot(hit.HitNormal));
+		brdf_pdf = surface_material.PDF(hit, wo, sampled_wi);
 
 		if (!refl.IsZero())
 		{
 			Ray shadow_ray = hit.RayTo(sampled_position_light_surface);
 			RayHit shadow_occlusion = scene.TraceScene(shadow_ray);
-			if (shadow_occlusion.HasHit())
+			if (shadow_occlusion.HasHit() && shadow_occlusion.HitNode != light)
 			{
 				incoming_at_surface = Spectrum<Real, NUM_SPECTRAL_SAMPLES>{ static_cast<Real>(0), SpectrumUsage::ILLUMINANT };
 			}
@@ -94,19 +97,24 @@ static Spectrum<Real, NUM_SPECTRAL_SAMPLES> EstimateDirectLight(RayHit& hit, con
 			if (!incoming_at_surface.IsZero())
 			{
 				Real weight = PowerHeuristic(1, light_pdf, 1, brdf_pdf);
-				// TODO : compute weight using power heuristic for light sample https://github.com/mmp/pbrt-v3/blob/aaa552a4b9cbf9dccb71450f47b268e0ed6370e2/src/core/integrator.cpp#L159
 				direct += refl * incoming_at_surface * weight / light_pdf;
 			}
 		}
 	}
+	
+	// Spectrum<Real, NUM_SPECTRAL_SAMPLES>::FromLinearRGB01(Vector3<Real>{1, 0, 1}, SpectrumUsage::ILLUMINANT, RGBSpectrumConversionMethod::SMITS_1999);
 
 	// Sample BRDF
-	BRDF surface_brdf = material.GetBRDF();
+
+	// Sampled incoming direction, from the surface normal towards the exterior
 	Vector3<Real> brdf_sampled_wi{ 0 };
 	bool sampled_specular{ false };
-	Spectrum<Real, NUM_SPECTRAL_SAMPLES> refl = material.Sample_f(wo, &brdf_sampled_wi, &brdf_pdf, &sampled_specular) * std::abs(sampled_wi.Dot(wo));
-	refl *= std::abs(brdf_sampled_wi.Dot(hit.HitNormal));
-
+	sample = Vector2<Real>{ dis(rand), dis(rand) };
+	// TODO : check if abs is needed
+	Spectrum<Real, NUM_SPECTRAL_SAMPLES> refl = surface_material.Sample_f(hit, wo, sample, &brdf_sampled_wi, &brdf_pdf, &sampled_specular)/* * std::abs(brdf_sampled_wi.Dot(wo))*/;
+	refl *= std::max(static_cast<Real>(0), brdf_sampled_wi.Dot(hit.HitNormal));
+	
+	incoming_at_surface = Spectrum<Real, NUM_SPECTRAL_SAMPLES>{ static_cast<Real>(0), SpectrumUsage::ILLUMINANT };
 	if (!refl.IsZero() && brdf_pdf > 0)
 	{
 		Real weight{ 1 };
@@ -117,7 +125,6 @@ static Spectrum<Real, NUM_SPECTRAL_SAMPLES> EstimateDirectLight(RayHit& hit, con
 			{
 				return direct;
 			}
-			// TODO : compute weight using power heuristic for BRDF sample https://github.com/mmp/pbrt-v3/blob/aaa552a4b9cbf9dccb71450f47b268e0ed6370e2/src/core/integrator.cpp#L193
 			weight = PowerHeuristic(1, brdf_pdf, 1, light_pdf);
 		}
 
@@ -128,8 +135,9 @@ static Spectrum<Real, NUM_SPECTRAL_SAMPLES> EstimateDirectLight(RayHit& hit, con
 		{
 			if (shadow_occlusion.HitShape == hit.HitShape)
 			{
-				constexpr bool two_sided = false;
-				incoming_at_surface = (two_sided || shadow_occlusion.HitNormal.Dot(-brdf_sampled_wi) > 0) ? material.GetEmissive() : Spectrum<Real, NUM_SPECTRAL_SAMPLES>{ 0, SpectrumUsage::ILLUMINANT };
+				// Add emitted light
+				constexpr bool two_sided = true;
+				incoming_at_surface = (two_sided || shadow_occlusion.HitNormal.Dot(-brdf_sampled_wi) > 0) ? light_material.GetEmissive() : Spectrum<Real, NUM_SPECTRAL_SAMPLES>{ 0, SpectrumUsage::ILLUMINANT };
 			}
 		}
 		else
@@ -137,30 +145,32 @@ static Spectrum<Real, NUM_SPECTRAL_SAMPLES> EstimateDirectLight(RayHit& hit, con
 			// Add Le from infinite area lights
 		}
 
+
 		if (!incoming_at_surface.IsZero())
 		{
-			direct += refl * incoming_at_surface  * weight / brdf_pdf;
+			direct += refl * incoming_at_surface * weight / brdf_pdf;
 		}
 	}
 	return direct;
 }
 
-static Spectrum<Real, NUM_SPECTRAL_SAMPLES> SampleOneLight(Scene& scene, std::mt19937_64& rand)
+static Spectrum<Real, NUM_SPECTRAL_SAMPLES> SampleOneLight(RayHit& hit, const Vector3<Real>& rayDirection, Scene& scene, std::mt19937_64& rand)
 {
 	if (scene.GetNumLights() == 0)
 	{
+		std::cout << "Warning : tried to sample lights in a scene that doesn't contain any light." << std::endl;
 		return Spectrum<Real, NUM_SPECTRAL_SAMPLES>{0, SpectrumUsage::ILLUMINANT};
 	}
 	// Uniformly select one random light
 	// Alternatively, use a probability distribution to select lights with larger areas and/or power
-	std::uniform_int_distribution dis{ 0, scene.GetNumLights() - 1};
+	std::uniform_int_distribution<size_t> dis{ 0, scene.GetNumLights() - 1};
 	size_t random_light_index = dis(rand);
 	// The PDF is 1/n for the light that got selected
 	Real pdf_selected_light = static_cast<Real>(1) / static_cast<Real>(scene.GetNumLights());
 	SceneNode* light = scene.GetLight(random_light_index);
 	
 
-	return EstimateDirectLight(scene, light, rand) / pdf_selected_light;
+	return EstimateDirectLight(hit, rayDirection, scene, light, rand) / pdf_selected_light;
 }
 
 
@@ -205,7 +215,9 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> PathTracing::Render(size_t pixelX, size_t p
 		if (scene->GetRootNode() != nullptr)
 		{
 			Spectrum<Real, NUM_SPECTRAL_SAMPLES> li{ 0, SpectrumUsage::ILLUMINANT };
-			Spectrum<Real, NUM_SPECTRAL_SAMPLES> throughput{ 1, SpectrumUsage::REFLECTANCE };
+			Spectrum<Real, NUM_SPECTRAL_SAMPLES> throughput{ 1, SpectrumUsage::ILLUMINANT };
+
+			bool sampled_specular{ false };
 			for (size_t path_vertex = 0; path_vertex < pathDepth; path_vertex++)
 			{
 				RayHit hit = scene->GetRootNode()->TraceNode(ray);
@@ -213,21 +225,35 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> PathTracing::Render(size_t pixelX, size_t p
 				{
 					any_hit = true;
 
-					// Direct lighting
-					// specular is always false in EstimateDirect
-					li += throughput * SampleOneLight(*scene, rand);
+					// If first ray or specular bounce, add the emitted light at the surface
+					if (path_vertex == 0 || sampled_specular)
+					{
+						constexpr bool two_sided = true;
+						Spectrum<Real, NUM_SPECTRAL_SAMPLES> light_emitted_at_surface = ((two_sided || hit.HitNormal.Dot(-ray.GetNormalizedDirection()) > 0) && hit.HitShape->HasMaterial() && scene->GetMaterial(hit.HitShape->GetMaterialIndex()).HasEmissive()) ? scene->GetMaterial(hit.HitShape->GetMaterialIndex()).GetEmissive() : Spectrum<Real, NUM_SPECTRAL_SAMPLES>{0, SpectrumUsage::ILLUMINANT};
+						li += throughput * light_emitted_at_surface;
+					}
 
+					// Direct lighting (only for BRDFs of the surface material that are not specular)
+					// specular is always false in EstimateDirect
+					li += throughput * SampleOneLight(hit, ray.GetNormalizedDirection(), *scene, rand);
 
 					Vector3<Real> wo = -ray.GetNormalizedDirection();
+					// wo (omega outgoing) is the direction going from the surface intersection point towards the previous vertex (vertex 0 being the camera)
 					Vector3<Real> wi{ -1 };
 					Real pdf{ 0 };
 
-					Spectrum<Real, NUM_SPECTRAL_SAMPLES> f = scene->GetMaterial(hit.HitShape->GetMaterialIndex()).Sample_f(wo, &wi, &pdf);
-					if (Equals(pdf, static_cast<Real>(0)) || f.IsZero())
+					// Random sample 2D position [0 ; 1]²
+					Vector2<Real> sample_position{ dis(rand), dis(rand) };
+					// Sample the BRDF using this 2D sample position : we get a random incoming direction (wi), the reflectance of BRDF(wi, wo) and the associated PDF
+					Spectrum<Real, NUM_SPECTRAL_SAMPLES> surface_refl = scene->GetMaterial(hit.HitShape->GetMaterialIndex()).Sample_f(hit, wo, sample_position, &wi, &pdf, &sampled_specular);
+
+					CHECK(wi.IsNormalized(), "Sampled incoming direction (omega i) should be normalized.");
+					if (/*Equals(pdf, static_cast<Real>(0))*/ pdf < 0.1 || surface_refl.IsZero())
 					{
 						break;
 					}
-					throughput *= f * std::abs(wi.Dot(hit.HitNormal)) / pdf;
+					// THIS CAUSES THE SPECKLES
+					throughput *= surface_refl * std::abs(/*static_cast<Real>(0), */wi.Dot(hit.HitNormal)) / pdf;
 
 					// New ray towards wi
 					ray = hit.RayTowards(wi); 
@@ -239,7 +265,6 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> PathTracing::Render(size_t pixelX, size_t p
 						if (dis(rand) < q) break;
 						throughput /= 1 - q;
 					}
-					
 				}
 				else
 				{

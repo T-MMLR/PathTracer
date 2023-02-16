@@ -7,7 +7,6 @@
 #include <utility>
 #include <vector>
 
-#include "scene/SceneNode.h"
 #include "camera/Camera.h"
 #include "film/Film.h"
 #include "film/AOV.h"

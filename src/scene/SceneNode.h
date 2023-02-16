@@ -10,13 +10,14 @@
 #include <functional> // std::function
 
 #include "PathTracer.h"
-#include "shapes/Shape.h"
-#include "scene/SceneLoader.h"
 #include "math/matrix4.h"
+#include "scene/Scene.h"
+#include "shapes/Shape.h"
+#include "math/ray.h"
 
 namespace PT
 {
-	class Scene;
+	class Shape;
 
 	enum class NodeType
 	{

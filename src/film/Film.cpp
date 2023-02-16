@@ -78,7 +78,7 @@ size_t Film::GetSamplesPerPixel() const
 std::pair<size_t, size_t> Film::NormalizedCoordinatesToPixel(Vector2<Real> normalizedCoordinates) const
 {
 	// TODO : implement
-	return { 0, 0 };
+	return { static_cast<size_t>(normalizedCoordinates.GetX()), 0};
 }
 
 constexpr uint32_t Film::RGBToBGR(Vector3<Real> rgb)
@@ -97,7 +97,7 @@ void Film::Resolve()
 			// The bitmap coordinate system have the origin in the top left corner, x axis pointing towards the right and y axis downwards, for the film coordinates, the origin is at the bottom left
 			size_t linear_index_reversed = PixelCoordinatesToLinearIndex( x, (height - 1) - y );
 			size_t linear_index = PixelCoordinatesToLinearIndex( x, y );
-			accumulationBuffer[linear_index_reversed] /= static_cast<Real>(samplesPerPixel);
+			// accumulationBuffer[linear_index_reversed] /= static_cast<Real>(samplesPerPixel);
 			// TODO : apply gamma correction
 			Vector3<Real> resolved_color = accumulationBuffer[linear_index_reversed];
 			bgrBuffer[linear_index] = RGBToBGR(resolved_color);

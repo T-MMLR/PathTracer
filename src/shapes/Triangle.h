@@ -5,27 +5,30 @@
 
 #include "ray.h"
 
+#include "scene/Scene.h"
+#include "scene/SceneNode.h"
 #include "shapes/Shape.h"
 
 namespace PT
 {
 	// TODO : move to TriangleMesh and use a SOA instead of AOS
-	class Triangle
+	class Triangle : public Shape
 	{
 	public:
-		Triangle(Vector3<Real> p0, Vector3<Real> p1, Vector3<Real> p2, Vector3<Real> commonNormal) : p0{ p0 }, p1{ p1 }, p2{ p2 }, normal0{ commonNormal }, normal1{ commonNormal }, normal2{ commonNormal }
+		Triangle(const std::optional<size_t>& materialIndex, SceneNode* holderNode, Vector3<Real> p0, Vector3<Real> p1, Vector3<Real> p2, Vector3<Real> commonNormal) : Shape{ materialIndex, holderNode }, p0{ p0 },
+			p1{p1}, p2{p2}, normal0{commonNormal}, normal1{commonNormal}, normal2{commonNormal}
 		{
 			CHECK(commonNormal.IsNormalized(), "The triangle normal should be normalized.");
 		}
 
-		Triangle(Vector3<Real> p0, Vector3<Real> p1, Vector3<Real> p2, Vector3<Real> normal0, Vector3<Real> normal1, Vector3<Real> normal2) : p0{ p0 }, p1{ p1 }, p2{ p2 }, normal0{ normal0 }, normal1{ normal1 }, normal2{ normal2 }
+		Triangle(const std::optional<size_t>& materialIndex, SceneNode* holderNode, Vector3<Real> p0, Vector3<Real> p1, Vector3<Real> p2, Vector3<Real> normal0, Vector3<Real> normal1, Vector3<Real> normal2) : Shape{ materialIndex, holderNode }, p0{ p0 }, p1{ p1 }, p2{ p2 }, normal0{ normal0 }, normal1{ normal1 }, normal2{ normal2 }
 		{
 			CHECK(normal0.IsNormalized(), "The triangle normal 0 should be normalized.");
 			CHECK(normal1.IsNormalized(), "The triangle normal 1 should be normalized.");
 			CHECK(normal2.IsNormalized(), "The triangle normal 2 should be normalized.");
 		}
 
-		Triangle(Vector3<Real> p0, Vector3<Real> p1, Vector3<Real> p2) : p0{ p0 }, p1{ p1 }, p2{ p2 }
+		Triangle(const std::optional<size_t>& materialIndex, SceneNode* holderNode, Vector3<Real> p0, Vector3<Real> p1, Vector3<Real> p2) : Shape{ materialIndex, holderNode }, p0{ p0 }, p1{ p1 }, p2{ p2 }
 		{
 			// https://mathworld.wolfram.com/Right-HandRule.html
 			/*
@@ -47,9 +50,9 @@ namespace PT
 			normal2 = normal0;
 		}
 
-		[[nodiscard]] RayHit Intersects(SceneNode *holderNode, const Ray<Real>& ray);
+		[[nodiscard]] RayHit Intersects(const Ray<Real>& ray);
 		// TODO : replace by stream-out operator
-		std::ostream& Print(std::ostream& os) const;
+		std::ostream& Print(std::ostream& os) const override;
 		Vector3<Real> GetVertex0() const;
 		Vector3<Real> GetVertex1() const;
 		Vector3<Real> GetVertex2() const;
@@ -61,8 +64,8 @@ namespace PT
 		Vector3<Real> InterpolatePosition(Real u, Real v) const;
 		Vector3<Real> InterpolatePosition(const Vector2<Real>& uv) const;
 		Vector2<Real> UniformSampleToBarycentricCoordinates(const Vector2<Real>& uv) const;
-		void Sample(const Vector2<Real>& uv) const;
-		Real Area() const;
+		RayHit Sample(const Vector2<Real>& sample, _Out_ Real* outSampledPointPDF) override;
+		Real Area() override;
 
 	private:
 		Vector3<Real> p0;

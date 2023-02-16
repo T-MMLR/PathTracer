@@ -6,6 +6,7 @@
 
 #include "scene/Scene.h"
 
+#include "scene/SceneNode.h"
 #include "math/ray.h"
 #include "film/Film.h"
 
@@ -97,6 +98,7 @@ const SceneNode* Scene::GetLight(size_t index) const
 void Scene::Render(size_t cameraIndex, Film* film, AOV aov)
 {
 	CHECK(film != nullptr, "film shouldn't be null.");
+	CHECK(aov != AOV::AOV_NUM, "Invalid AOV, AOV_NUM is the number of AOVs in the AOV enum.");
 	const Camera& camera = GetCamera(cameraIndex);
 
 	size_t num_tiles_x = film->GetNumTilesX();
@@ -233,7 +235,7 @@ std::ostream& PT::operator<<(std::ostream& os, Scene& m)
 		os << "No materials.\n";
 	}
 
-	if (!m.HasLights())
+	if (m.HasLights())
 	{
 		os << m.GetNumLights() << " lights(s).\n";
 		for (size_t i = 0; i < m.GetNumLights(); i++)

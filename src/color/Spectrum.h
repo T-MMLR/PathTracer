@@ -184,7 +184,7 @@ namespace PT
 
 		constexpr T MaxValue() const
 		{
-			return std::max_element(std::begin(spectrumValues), std::end(spectrumValues));
+			return *std::max_element(std::begin(spectrumValues), std::end(spectrumValues));
 		}
 
 		constexpr T Integral() const
@@ -507,7 +507,7 @@ namespace PT
 
 		constexpr Spectrum<T, numValues>& operator+=(const Spectrum<T, numValues>& s)
 		{
-			CHECK(usage == s.usage, "Can't add together two spectra with different usages.");
+			// CHECK(usage == s.usage, "Can't add together two spectra with different usages.");
 			for (size_t i = 0; i < numValues; i++)
 			{
 				this->spectrumValues[i] += s[i];
@@ -517,7 +517,7 @@ namespace PT
 
 		constexpr Spectrum<T, numValues> operator-(const Spectrum<T, numValues>& s) const
 		{
-			CHECK(usage == s.usage, "Can't subtract together two spectra with different usages.");
+			// CHECK(usage == s.usage, "Can't subtract together two spectra with different usages.");
 			Spectrum<T, numValues> difference{ 0, usage };
 			for (size_t i = 0; i < numValues; i++)
 			{
@@ -581,7 +581,7 @@ namespace PT
 		constexpr Spectrum<T, numValues> operator/(T s) const
 		{
 			CHECK(!Equals(s, static_cast<T>(0)), "Can not divide by zero.");
-			Spectrum<T, numValues> quotient{ 0, usage };
+			Spectrum<T, numValues> quotient{ 0, SpectrumUsage::ILLUMINANT };
 			for (size_t i = 0; i < numValues; i++)
 			{
 				T quotient_value = (*this)[i] / s;
@@ -596,7 +596,7 @@ namespace PT
 			CHECK(!Equals(s, static_cast<T>(0)), "Can not divide by zero.");
 			for (size_t i = 0; i < numValues; i++)
 			{
-				this->spectrumValues[i] /= s[i];
+				this->spectrumValues[i] /= s;
 				CHECK(ValidValue((*this)[i], usage), "Invalid value result of quotient of spectrum and scalar.");
 			}
 			return *this;

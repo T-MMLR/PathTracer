@@ -7,12 +7,14 @@
 #include <iostream> // std::ostream
 
 #include "math/common.h"
-#include "math/ray.h"
 
 #include "check.h"
 
 namespace PT
 {
+	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
+	class Ray;
+
 	// Only allow arithmetic types for T : integral types (including bool) and floating point types. Needs a dummy type (bool) + value (true) so that it compiles.
 	// If is_arithmetic is false, no type will be generated (no "bool"), leading in a specialization error, making the class unusable for the type.
 	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
@@ -325,6 +327,28 @@ namespace PT
 			Vector3<T> direction = otherPosition - *this;
 			CHECK(!Equals(direction.SqrLength(), static_cast<T>(0)), "Can't create a ray from two coincident points.");
 			return Ray<T>{ *this, direction.AsNormalized() };
+		}
+
+		constexpr static void CoordinateSystem(const Vector3<T>& v1, _Out_ Vector3<T>* outV2, _Out_ Vector3<T>* outV3) {
+			CHECK(v1.IsNormalized(), "The first basis vector must be normalized.");
+			if (std::abs(v1.x) > std::abs(v1.y))
+			{
+				*outV2 = Vector3<T>(-v1.z, 0, v1.x) /
+					std::sqrt(v1.x * v1.x + v1.z * v1.z);
+			}
+			else
+			{
+				*outV2 = Vector3<T>(0, v1.z, -v1.y) /
+					std::sqrt(v1.y * v1.y + v1.z * v1.z);
+			}
+			CHECK(outV2->IsNormalized(), "The second basis vector must be normalized.");
+			*outV3 = v1.Cross(*outV2);
+			CHECK(outV3->IsNormalized(), "The third basis vector must be normalized.");
+		}
+
+		constexpr bool IsInSameHemisphere(const Vector3<T>& v) const
+		{
+			return Dot(v) > 0;
 		}
 
 		constexpr T GetX() const

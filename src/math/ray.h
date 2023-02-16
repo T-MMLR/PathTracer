@@ -9,12 +9,12 @@
 
 namespace PT
 {
-	class SceneNode;
 	class Shape;
+	class SceneNode;
 
 	// Only allow arithmetic types for T : integral types (including bool) and floating point types. Needs a dummy type (bool) + value (true) so that it compiles.
 	// If is_arithmetic is false, no type will be generated (no "bool"), leading in a specialization error, making the class unusable for the type.
-	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
+	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool>>
 	class Ray
 	{
 	public:
@@ -49,9 +49,13 @@ namespace PT
 
 	struct RayHit
 	{
+	public:
 		explicit RayHit(Real tValue, Vector3<Real> hitPosition, Vector3<Real> hitNormal, Vector2<Real> uv, SceneNode* hitNode, std::shared_ptr<Shape> hitShape) : tValue{ tValue }, HitPosition{
 			std::move(hitPosition)
-		}, HitNormal{ std::move(hitNormal) }, UV{ std::move(uv) }, HitNode{ hitNode }, HitShape{ std::move(hitShape) } {}
+		}, HitNormal{ std::move(hitNormal) }, UV{ std::move(uv) }, HitNode{ hitNode }, HitShape{ std::move(hitShape) }
+		{
+			CHECK(HitNormal.IsNormalized(), "The normal vector should be normalized.");
+		}
 
 		static RayHit NoHit()
 		{
@@ -92,7 +96,7 @@ namespace PT
 		Vector2<Real> UV;
 		SceneNode* HitNode;
 		std::shared_ptr<Shape> HitShape;
-	private:
+	public: // TODO : remove
 		constexpr RayHit() : tValue{ -1 }, HitPosition{}, HitNormal{}, HitNode{ nullptr }, HitShape{ nullptr } {}
 	};
 } // namespace PT

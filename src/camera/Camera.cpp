@@ -1,6 +1,6 @@
 #include "Camera.h"
 
-#include "SceneNode.h"
+#include "scene/SceneNode.h"
 
 using namespace PT;
 
@@ -48,34 +48,34 @@ Real Camera::GetAspectRatio() const
 	return aspectRatio;
 }
 
-void Camera::SetNearPlaneDistance(Real nearPlaneDistance)
+void Camera::SetNearPlaneDistance(Real newNearPlaneDistance)
 {
-	CHECK(nearPlaneDistance >= 0, "The near plane distance needs to be initialized to a valid value.");
-	CHECK(farPlaneDistance < 0 || nearPlaneDistance < farPlaneDistance, "The near plane distance should be strictly lower than the far plane distance.");
+	CHECK(newNearPlaneDistance >= 0, "The near plane distance needs to be initialized to a valid value.");
+	CHECK(farPlaneDistance < 0 || newNearPlaneDistance < farPlaneDistance, "The near plane distance should be strictly lower than the far plane distance.");
 	dirty = true;
-	this->nearPlaneDistance = nearPlaneDistance;
+	this->nearPlaneDistance = newNearPlaneDistance;
 }
 
-void Camera::SetFarPlaneDistance(Real farPlaneDistance)
+void Camera::SetFarPlaneDistance(Real newFarPlaneDistance)
 {
-	CHECK(farPlaneDistance >= 0, "The far plane distance needs to be initialized to a valid value.");
-	CHECK(nearPlaneDistance < 0 || nearPlaneDistance < farPlaneDistance, "The near plane distance should be strictly lower than the far plane distance.");
+	CHECK(newFarPlaneDistance >= 0, "The far plane distance needs to be initialized to a valid value.");
+	CHECK(nearPlaneDistance < 0 || nearPlaneDistance < newFarPlaneDistance, "The near plane distance should be strictly lower than the far plane distance.");
 	dirty = true;
-	this->farPlaneDistance = farPlaneDistance;
+	this->farPlaneDistance = newFarPlaneDistance;
 }
 
-void Camera::SetHorizontalFOV(Real horizontalFOV)
+void Camera::SetHorizontalFOV(Real newHorizontalFOV)
 {
-	CHECK(horizontalFOV >= 0, "The horizontal FOV needs to be initialized to a valid value.");
+	CHECK(newHorizontalFOV >= 0, "The horizontal FOV needs to be initialized to a valid value.");
 	dirty = true;
-	this->horizontalFOV = horizontalFOV;
+	this->horizontalFOV = newHorizontalFOV;
 }
 
-void Camera::SetAspectRatio(Real aspectRatio)
+void Camera::SetAspectRatio(Real newAspectRatio)
 {
-	CHECK(aspectRatio >= 0, "The aspect ratio needs to be initialized to a valid value.");
+	CHECK(newAspectRatio >= 0, "The aspect ratio needs to be initialized to a valid value.");
 	dirty = true;
-	this->aspectRatio = aspectRatio;
+	this->aspectRatio = newAspectRatio;
 }
 
 bool Camera::IsDirty() const

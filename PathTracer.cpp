@@ -25,6 +25,7 @@
 
 #include "PathTracer.h"
 
+#include <scene/SceneNode.h>
 #include <scene/SceneLoader.h>
 
 #include "math/vector.h"
@@ -32,7 +33,6 @@
 #include "film/Film.h"
 #include "render/Renderer.h"
 #include "color/Spectrum.h"
-#include "color/CIE.h"
 
 using namespace PT;
 
@@ -597,7 +597,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
     AllocConsole();
     BindStdHandlesToConsole();
 
-    RGBSpectrumConversionMethod conversion_method{ RGBSpectrumConversionMethod::SCOTT_BURNS };
+    RGBSpectrumConversionMethod conversion_method{ RGBSpectrumConversionMethod::SMITS_1999 };
     std::wstring output_file_name{ L"" };
     bool output_to_file{ false };
 
@@ -673,7 +673,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
     ::GetWindowRect(g_hWnd, &g_WindowRect);
 
     SceneLoader loader{conversion_method};
-    scene = loader.LoadScene(R"(C:\Users\timgo\Desktop\Cours Master\S2\Memoire\PathTracer\data\TestEmission.gltf)");
+    scene = loader.LoadScene(R"(C:\Users\timgo\Desktop\Cours Master\S2\Memoire\PathTracer\data\TestLights.gltf)");
     OutputDebugString("Loaded scene.\n");
     if (scene == nullptr)
     {
@@ -687,7 +687,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
         OutputDebugString(strstream.str().c_str());
     }
 
-    film = new Film{ g_ClientWidth , g_ClientHeight, 1 };
+    film = new Film{ g_ClientWidth , g_ClientHeight, 40 };
     hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, static_cast<void*>(film->GetBgrBuffer()));
     UpdateCamerasRatio();
     g_IsInitialized = true;

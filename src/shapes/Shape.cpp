@@ -4,6 +4,16 @@ using namespace PT;
 
 std::ostream& PT::operator<<(std::ostream& os, const Shape& s)
 {
+	os << "[Material = ";
+	if (s.HasMaterial())
+	{
+		os << s.GetMaterialIndex();
+	}
+	else
+	{
+		os << "None";
+	}
+	os << "] ";
 	return s.Print(os);
 }
 
@@ -19,7 +29,28 @@ Shape::Shape(SceneNode* holderNode): materialIndex{ std::nullopt },
 	CHECK(holderNode != nullptr, "The holder node of a Shape instance must not be null.");
 }
 
-RayHit Shape::Sample(const RayHit& incoming, const Vector2<Real> sample, Real *outSampledPointPDF) const
+Real Shape::PDF(const RayHit& hit, const Vector3<Real>& wi)
+{
+	// Intersect sample ray with area light geometry
+	Ray<Real> ray = hit.RayTowards(wi);
+
+	RayHit light_intersection{ hit.HitNode->GetScene()->TraceScene(ray) };
+	if (!light_intersection.HasHit())
+	{
+		return static_cast<Real>(0);
+	}
+
+	// Convert light sample weight to solid angle measure
+	Real pdf = (hit.HitPosition - light_intersection.HitPosition).SqrLength() /
+		(std::abs(light_intersection.HitNormal.Dot(-wi)) * Area());
+	if (std::isinf(pdf))
+	{
+		pdf = static_cast<Real>(0);
+	}
+	return pdf;
+}
+
+RayHit Shape::Sample(const RayHit& incoming, const Vector2<Real> sample, Real *outSampledPointPDF)
 {
     // Sample writes to outSampledDirectionPDF, initializing it
     RayHit output = Sample(sample, outSampledPointPDF);

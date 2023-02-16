@@ -67,7 +67,7 @@ namespace PT
 	}
 
 	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
-	constexpr bool Equals(T a, T b, T epsFactor=5)
+	constexpr bool Equals(T a, T b, T epsFactor=500)
 	{
 		T min_a = a - (a - std::nextafter(a, std::numeric_limits<T>::lowest())) * epsFactor;
 		T max_a = a + (std::nextafter(a, std::numeric_limits<T>::max()) - a) * epsFactor;

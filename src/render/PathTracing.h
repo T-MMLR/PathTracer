@@ -4,10 +4,10 @@
 #pragma once
 
 #include "PathTracer.h"
+#include "scene/SceneNode.h"
 #include "color/Spectrum.h"
 #include "camera/Camera.h"
 #include "film/Film.h"
-#include "scene/Scene.h"
 
 namespace PT
 {

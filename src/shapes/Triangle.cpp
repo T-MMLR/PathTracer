@@ -7,7 +7,7 @@
 using namespace PT;
 
 
-RayHit Triangle::Intersects(SceneNode *holderNode, const Ray<Real>& ray)
+RayHit Triangle::Intersects(const Ray<Real>& ray)
 {
 	/*
 	 * Möller-Trumbore algorithm
@@ -101,7 +101,10 @@ RayHit Triangle::Intersects(SceneNode *holderNode, const Ray<Real>& ray)
 	Real tValue = f * p0p2.Dot(q);
 	if (tValue > REAL_EPSILON)
 	{
-		return RayHit{ tValue, ray(tValue), holderNode->GetGlobalTransform().Transform(InterpolateNormal(u, v).AsNormalized(), false), Vector2<Real>{u, v}, holderNode, holderNode->GetShape() };
+		Vector3<Real> local_normal = InterpolateNormal(u, v).AsNormalized();
+		Vector3<Real> world_normal = holderNode->GetGlobalTransform().Transform(local_normal, false).AsNormalized();
+		CHECK(world_normal.IsNormalized(), "The world space normal vector should be normalized.");
+		return RayHit{ tValue, ray(tValue), world_normal, Vector2<Real>{u, v}, holderNode, shared_from_this() };
 	}
 	else
 	{
@@ -176,17 +179,18 @@ Vector2<Real> Triangle::UniformSampleToBarycentricCoordinates(const Vector2<Real
 	return Vector2<Real>{1 - s_x, uv.GetY()* s_x};
 }
 
-void Triangle::Sample(const Vector2<Real>& uv) const
+RayHit Triangle::Sample(const Vector2<Real>& sample, Real *outSampledPointPDF)
 {
-	Vector2<Real> barycentric_coordinates = UniformSampleToBarycentricCoordinates(uv);
+	Vector2<Real> barycentric_coordinates = UniformSampleToBarycentricCoordinates(sample);
 
 	Vector3<Real> interpolated_position_ws = holderNode->GetGlobalTransform().Transform(InterpolatePosition(barycentric_coordinates));
-	Vector3<Real> interpolated_normal_ws = holderNode->GetGlobalTransform().Transform(InterpolateNormal(barycentric_coordinates).AsNormalized());
+	Vector3<Real> interpolated_normal_ws = holderNode->GetGlobalTransform().Transform(InterpolateNormal(barycentric_coordinates).AsNormalized()).AsNormalized();
 	// TODO : maybe interpolated_normal_ws = Faceforward(cross_product_normals, interpolated_normal_ws);
-	Real pdf = static_cast<Real>(1) / Area();
+	*outSampledPointPDF = static_cast<Real>(1) / Area();
+	return RayHit{ 0, interpolated_position_ws, interpolated_normal_ws, barycentric_coordinates, holderNode, shared_from_this() };
 }
 
-Real Triangle::Area() const
+Real Triangle::Area()
 {
 	Vector3<Real> p0_world = holderNode->GetGlobalTransform().Transform(p0);
 	Vector3<Real> p1_world = holderNode->GetGlobalTransform().Transform(p2);

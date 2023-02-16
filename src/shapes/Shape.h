@@ -3,13 +3,12 @@
 
 #pragma once
 
-#include <iostream>
 #include <memory>
 #include <optional>
 
 #include "PathTracer.h"
+#include "scene/SceneNode.h"
 #include "ray.h"
-#include "SceneNode.h"
 
 namespace PT
 {
@@ -39,29 +38,10 @@ namespace PT
 		 * \param outSampledPointPDF The PDF value of the sampled point.
 		 * \return The sampled point.
 		 */
-		virtual RayHit Sample(const Vector2<Real> sample, _Out_ Real *outSampledPointPDF) const = 0;
-		virtual Real Area() const = 0;
-		Real PDF(const RayHit& hit, const Vector3<Real>& wi) const
-		{
-			// Intersect sample ray with area light geometry
-			Ray ray = hit.RayTowards(wi);
-
-			RayHit light_intersection = holderNode->GetScene()->TraceScene(ray);
-			if (!light_intersection.HasHit())
-			{
-				return static_cast<Real>(0);
-			}
-
-			// Convert light sample weight to solid angle measure
-			Real pdf = (hit.HitPosition - light_intersection.HitPosition).SqrLength() /
-				(std::abs(light_intersection.HitNormal.Dot(-wi)) * Area());
-			if (std::isinf(pdf))
-			{
-				pdf = static_cast<Real>(0);
-			}
-			return pdf;
-		}
-		virtual RayHit Sample(const RayHit& incoming, const Vector2<Real> sample, _Out_ Real *outSampledPointPDF) const;
+		virtual RayHit Sample(const Vector2<Real>& sample, _Out_ Real *outSampledPointPDF) = 0;
+		virtual Real Area() = 0;
+		Real PDF(const RayHit& hit, const Vector3<Real>& wi);
+		virtual RayHit Sample(const RayHit& incoming, const Vector2<Real> sample, _Out_ Real *outSampledPointPDF);
 		bool HasMaterial() const;
 		size_t GetMaterialIndex() const;
 		void SetMaterialIndex(size_t newMaterialIndex);

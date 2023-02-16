@@ -7,8 +7,8 @@
 #include <vector>
 
 #include "scene/SceneLoader.h"
+#include "scene/SceneNode.h"
 #include "shapes/Triangle.h"
-#include "shapes/CompoundShape.h"
 
 using namespace PT;
 
@@ -104,11 +104,13 @@ std::shared_ptr<Scene> PT::SceneLoader::LoadScene(const char* path) const
 }
 
 #ifdef _DEBUG
+/*
 static std::ostream& operator<<(std::ostream& os, const aiMatrix4x4& m)
 {
     os << "aiMatrix4x4(" << m.a1 << ", " << m.a2 << ", " << m.a3 << ", " << m.a4 << ", " << m.b1 << ", " << m.b2 << ", " << m.b3 << ", " << m.b4 << ", " << m.c1 << ", " << m.c2 << ", " << m.c3 << ", " << m.c4 << ", " << m.d1 << ", " << m.d2 << ", " << m.d3 << ", " << m.d4 << ")";
     return os;
 }
+*/
 #endif
 
 std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiScene* assimpScene, std::shared_ptr<Scene> scene, const aiNode* node, std::shared_ptr<SceneNode> parent) const
@@ -243,11 +245,11 @@ Matrix4x4<Real> SceneLoader::ConvertAssimpMatrix(const aiMatrix4x4& matrix) cons
     };
 }
 
-std::shared_ptr<TriangleMesh> SceneLoader::LoadMesh(const aiMesh* mesh, std::shared_ptr<SceneNode> holderNode) const
+std::shared_ptr<CompoundShape> SceneLoader::LoadMesh(const aiMesh* mesh, std::shared_ptr<SceneNode> holderNode) const
 {
     CHECK((mesh->mPrimitiveTypes & aiPrimitiveType::aiPrimitiveType_TRIANGLE) != 0, "The mesh should only contain triangle primitives.");
-    std::vector<Triangle> triangles{};
-    triangles.reserve(mesh->mNumFaces);
+    std::vector<std::shared_ptr<Shape>> triangles{};
+    triangles.resize(mesh->mNumFaces);
     for (unsigned int i = 0; i < mesh->mNumFaces; i++)
     {
         aiFace face = mesh->mFaces[i];
@@ -268,8 +270,8 @@ std::shared_ptr<TriangleMesh> SceneLoader::LoadMesh(const aiMesh* mesh, std::sha
         aiVector3D normal2 = mesh->mNormals[index2];
 
         // Computes normal from cross product of edge vectors
-        triangles.emplace_back(Vector3<Real>{vertex0.x, vertex0.y, vertex0.z}, Vector3<Real>{vertex1.x, vertex1.y, vertex1.z}, Vector3<Real>{vertex2.x, vertex2.y, vertex2.z},
+        triangles[i] = std::make_shared<Triangle>(mesh->mMaterialIndex, holderNode.get(), Vector3<Real>{vertex0.x, vertex0.y, vertex0.z}, Vector3<Real>{vertex1.x, vertex1.y, vertex1.z}, Vector3<Real>{vertex2.x, vertex2.y, vertex2.z},
             Vector3<Real>{normal0.x, normal0.y, normal0.z}.AsNormalized(), Vector3<Real>{normal1.x, normal1.y, normal1.z}.AsNormalized(), Vector3<Real>{normal2.x, normal2.y, normal2.z}.AsNormalized());
     }
-    return std::make_shared<TriangleMesh>(mesh->mMaterialIndex, holderNode.get(), triangles);
+    return std::make_shared<CompoundShape>(mesh->mMaterialIndex, holderNode.get(), triangles);
 }

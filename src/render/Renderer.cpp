@@ -107,7 +107,7 @@ RenderTileTask Renderer::GetTaskBlocking()
 	return task;
 }
 
-void Renderer::RenderJob(size_t threadIndex, Renderer* renderer)
+void Renderer::RenderJob(size_t, Renderer* renderer)
 {
 	while (true)
 	{

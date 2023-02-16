@@ -13,8 +13,6 @@
 #include <wingdi.h>
 
 #include "PathTracer.h"
-#include "shapes/Shape.h"
-#include "math/matrix4.h"
 #include "math/bounds.h"
 #include "util/Semaphore.h"
 #include "film/FilmTile.h"

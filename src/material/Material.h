@@ -7,7 +7,7 @@
 #include <optional>
 
 #include "color/Spectrum.h"
-#include "material/BRDF.h"
+#include "math/ray.h"
 
 namespace PT
 {
@@ -23,35 +23,37 @@ namespace PT
 		bool HasEmissive() const;
 		Spectrum<Real, NUM_SPECTRAL_SAMPLES> GetEmissive() const;
 
-		Vector3<Real> WorldToLocal(const Vector3<Real>& v) const {
+		Vector3<Real> WorldToLocal(RayHit& hit, const Vector3<Real>& v) const {
 			/*
 			 * ns(si.shading.n),
           ss(Normalize(si.shading.dpdu)),
           ts(Cross(ns, ss))
 			 */
-			return Vector3<Real>(Dot(v, ss), Dot(v, ts), Dot(v, ns));
+			Vector3<Real> tangent{ 0 };
+			Vector3<Real> bitangent{ 0 };
+			Vector3<Real>::CoordinateSystem(hit.HitNormal, &tangent, &bitangent);
+			return Vector3<Real>{v.Dot(tangent), v.Dot(bitangent), v.Dot(hit.HitNormal)};
 		}
 
-		constexpr Spectrum<Real, NUM_SPECTRAL_SAMPLES> f(const Vector3<Real>& outgoing, const Vector3<Real>& incoming) const
-		{
-			Vector3<Real> wi = WorldToLocal(incoming), wo = WorldToLocal(outgoing);
-			// albedo is the reflectance
-			return albedo / std::numbers::pi_v<Real>;
+		Vector3<Real> LocalToWorld(RayHit& hit, const Vector3<Real>& v) const {
+			Vector3<Real> tangent{ 0 };
+			Vector3<Real> bitangent{ 0 };
+			Vector3<Real>::CoordinateSystem(hit.HitNormal, &tangent, &bitangent);
+			return Vector3f(tangent.GetX() * v.GetX() + bitangent.GetX() * v.GetY() + hit.HitNormal.GetX() * v.GetZ(),
+				tangent.GetY() * v.GetX() + bitangent.GetY() * v.GetY() + hit.HitNormal.GetY() * v.GetZ(),
+				tangent.GetZ() * v.GetX() + bitangent.GetZ() * v.GetY() + hit.HitNormal.GetZ() * v.GetZ());
 		}
-		constexpr Real PDF(const Vector3<Real>& outgoing, const Vector3<Real>& incoming) const
-		{
-			Vector3<Real> wi = WorldToLocal(incoming), wo = WorldToLocal(outgoing);
-			wo.Dot(wi) ? AbsCosTheta(wi) / std::numbers::pi_v<Real> : 0;
-		}
-		constexpr Spectrum<Real, NUM_SPECTRAL_SAMPLES> Sample_f(const Vector3<Real>& outgoing, _Out_ const Vector3<Real>* outIncoming, _Out_ Real* outPDF, _Out_ bool* outSampledSpecular) const
-		{
-			// TODO : update
-			https://github.com/mmp/pbrt-v3/blob/aaa552a4b9cbf9dccb71450f47b268e0ed6370e2/src/core/reflection.cpp#L757
-			*outIncoming = CosineSampleHemisphere(u);
-			if (outgoing.z < 0) outIncoming->z *= -1;
-			*outPDF = PDF(outgoing, *outIncoming);
-			return f(outgoing, *outIncoming);
-		}
+
+		Real AbsCosTheta(const Vector3<Real>& v) const { return std::abs(v.GetY()); }
+
+		Spectrum<Real, NUM_SPECTRAL_SAMPLES> f(RayHit& hit, const Vector3<Real>& outgoing, const Vector3<Real>& incoming) const;
+		Real PDF(RayHit& hit, const Vector3<Real>& outgoing, const Vector3<Real>& incoming) const;
+
+		Vector2<Real> ConcentricSampleDisk(const Vector2<Real>& u) const;
+
+		Vector3<Real> CosineSampleHemisphere(const Vector2<Real>& u) const;
+
+		Spectrum<Real, NUM_SPECTRAL_SAMPLES> Sample_f(RayHit& hit, const Vector3<Real>& outgoing, const Vector2<Real>& samplePosition, _Out_ Vector3<Real>* outIncoming, _Out_ Real* outPDF, _Out_ bool* outSampledSpecular) const;
 
 
 		static const std::string DEFAULT_MATERIAL_NAME;
