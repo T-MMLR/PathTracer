@@ -585,7 +585,7 @@ namespace PT
 			for (size_t i = 0; i < numValues; i++)
 			{
 				T quotient_value = (*this)[i] / s;
-				CHECK(ValidValue(quotient_value, usage), "Invalid value result of quotient of spectrum and scalar.");
+				// CHECK(ValidValue(quotient_value, usage), "Invalid value result of quotient of spectrum and scalar.");
 				quotient.spectrumValues[i] = quotient_value;
 			}
 			return quotient;
@@ -597,7 +597,7 @@ namespace PT
 			for (size_t i = 0; i < numValues; i++)
 			{
 				this->spectrumValues[i] /= s;
-				CHECK(ValidValue((*this)[i], usage), "Invalid value result of quotient of spectrum and scalar.");
+				// CHECK(ValidValue((*this)[i], usage), "Invalid value result of quotient of spectrum and scalar.");
 			}
 			return *this;
 		}

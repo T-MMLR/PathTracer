@@ -40,15 +40,7 @@ static Spectrum<Real, NUM_SPECTRAL_SAMPLES> SampleLi(RayHit& hit, Scene& scene, 
 
 	// omega_i : incoming direction from the point on the surface being shaded to the position on the surface of the light
 	*outSurfaceLightIncomingDirection = (outSampledPositionOnLight->HitPosition - hit.HitPosition).AsNormalized();
-	// TODO :  https://github.com/mmp/pbrt-v3/blob/aaa552a4b9cbf9dccb71450f47b268e0ed6370e2/src/lights/diffuse.cpp#L79
 
-	/*
-	 *
-	 * Spectrum L(const Interaction &intr, const Vector3f &w) const {
-        return (twoSided || Dot(intr.n, w) > 0) ? Lemit : Spectrum(0.f);
-    }
-	 *
-	 */
 	constexpr bool two_sided = true;
 	return (two_sided || hit.HitNormal.Dot(-*outSurfaceLightIncomingDirection) > 0) ? scene.GetMaterial(light->GetShape()->GetMaterialIndex()).GetEmissive() : Spectrum<Real, NUM_SPECTRAL_SAMPLES>{0, SpectrumUsage::ILLUMINANT};
 }
@@ -101,8 +93,6 @@ static Spectrum<Real, NUM_SPECTRAL_SAMPLES> EstimateDirectLight(RayHit& hit, con
 			}
 		}
 	}
-	
-	// Spectrum<Real, NUM_SPECTRAL_SAMPLES>::FromLinearRGB01(Vector3<Real>{1, 0, 1}, SpectrumUsage::ILLUMINANT, RGBSpectrumConversionMethod::SMITS_1999);
 
 	// Sample BRDF
 
@@ -168,13 +158,11 @@ static Spectrum<Real, NUM_SPECTRAL_SAMPLES> SampleOneLight(RayHit& hit, const Ve
 	// The PDF is 1/n for the light that got selected
 	Real pdf_selected_light = static_cast<Real>(1) / static_cast<Real>(scene.GetNumLights());
 	SceneNode* light = scene.GetLight(random_light_index);
-	
 
 	return EstimateDirectLight(hit, rayDirection, scene, light, rand) / pdf_selected_light;
 }
 
 
-// TODO : call that, and then convert to RGB, apply exposure, then tonemap and apply gamma correction (https://blog.demofox.org/2020/06/06/casual-shadertoy-path-tracing-2-image-improvement-and-glossy-reflections/)
 Spectrum<Real, NUM_SPECTRAL_SAMPLES> PathTracing::Render(size_t pixelX, size_t pixelY, size_t tileX, size_t tileY, size_t samples, Scene *scene, Camera& camera, Film *film)
 {
 	static std::mt19937_64 rand;
@@ -186,6 +174,8 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> PathTracing::Render(size_t pixelX, size_t p
 	for (size_t sample = 0; sample < samples; sample++)
 	{
 		// Offset pixel sample (jittering)
+
+		// TODO : enable
 		Real pixel_x_offset = pixelX + dis(rand);
 		Real pixel_y_offset = pixelY + dis(rand);
 
@@ -215,6 +205,7 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> PathTracing::Render(size_t pixelX, size_t p
 		if (scene->GetRootNode() != nullptr)
 		{
 			Spectrum<Real, NUM_SPECTRAL_SAMPLES> li{ 0, SpectrumUsage::ILLUMINANT };
+			// Path throughput weight, product of BRDF reflectance values (times cos theta) for each bound (vertex) in the path so far
 			Spectrum<Real, NUM_SPECTRAL_SAMPLES> throughput{ 1, SpectrumUsage::ILLUMINANT };
 
 			bool sampled_specular{ false };
@@ -226,6 +217,7 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> PathTracing::Render(size_t pixelX, size_t p
 					any_hit = true;
 
 					// If first ray or specular bounce, add the emitted light at the surface
+					// If it is a specular bounce, because a dirac delta distribution is used, a reflectance of 0 was returned. We must manually add the emission at the object.
 					if (path_vertex == 0 || sampled_specular)
 					{
 						constexpr bool two_sided = true;
@@ -234,10 +226,12 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> PathTracing::Render(size_t pixelX, size_t p
 					}
 
 					// Direct lighting (only for BRDFs of the surface material that are not specular)
-					// specular is always false in EstimateDirect
-					li += throughput * SampleOneLight(hit, ray.GetNormalizedDirection(), *scene, rand);
+					// specular is always false in EstimateDirect, we don't account for specular materials
+					// TODO : enable for specular materials
+					// li += throughput * SampleOneLight(hit, ray.GetNormalizedDirection(), *scene, rand);
 
 					Vector3<Real> wo = -ray.GetNormalizedDirection();
+
 					// wo (omega outgoing) is the direction going from the surface intersection point towards the previous vertex (vertex 0 being the camera)
 					Vector3<Real> wi{ -1 };
 					Real pdf{ 0 };
@@ -279,11 +273,6 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> PathTracing::Render(size_t pixelX, size_t p
 		{
 			break;
 		}
-	}
-
-	if (!any_hit)
-	{
-		return TransparentChecker(tileX, tileY);
 	}
 
 	return accumulated_li / static_cast<Real>(samples);

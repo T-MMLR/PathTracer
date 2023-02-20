@@ -49,13 +49,16 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> Material::f(RayHit& hit, const Vector3<Real
 {
 	Vector3<Real> wi = WorldToLocal(hit, incoming), wo = WorldToLocal(hit, outgoing);
 	// albedo is the reflectance
-	return albedo / std::numbers::pi_v<Real>;
+	// return albedo / std::numbers::pi_v<Real>;
+
+	return Spectrum<Real, NUM_SPECTRAL_SAMPLES>{0, SpectrumUsage::REFLECTANCE};
 }
 
 Real Material::PDF(RayHit& hit, const Vector3<Real>& outgoing, const Vector3<Real>& incoming) const
 {
 	Vector3<Real> wi = WorldToLocal(hit, incoming), wo = WorldToLocal(hit, outgoing);
-	return wo.IsInSameHemisphere(wi) ? AbsCosTheta(wi) / std::numbers::pi_v<Real> : 0;
+	// return wo.IsInSameHemisphere(wi) ? AbsCosTheta(wi) / std::numbers::pi_v<Real> : 0;
+	return 0;
 }
 
 Vector2<Real> Material::ConcentricSampleDisk(const Vector2<Real>& u) const
@@ -102,14 +105,18 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> Material::Sample_f(RayHit& hit, const Vecto
 
 	// TODO : update https://github.com/mmp/pbrt-v3/blob/aaa552a4b9cbf9dccb71450f47b268e0ed6370e2/src/core/reflection.cpp#L757
 	// BEGIN BRDF::Sample_f
-	*outIncoming = CosineSampleHemisphere(samplePosition);
+	/**outIncoming = CosineSampleHemisphere(samplePosition);
 	if (outgoing.GetY() < 0)
 	{
 		*outIncoming = Vector3<Real>{outIncoming->GetX(), -outIncoming->GetY(), outIncoming->GetZ()};
 	}
 	*outPDF = PDF(hit, outgoing, *outIncoming);
 	Spectrum<Real, NUM_SPECTRAL_SAMPLES> reflectance = f(hit, outgoing, *outIncoming);
-	*outSampledSpecular = false;
+	*outSampledSpecular = false;*/
+	*outIncoming = Vector3<Real>{ -wo.GetX(), wo.GetY(), -wo.GetZ() };
+	*outPDF = 1;
+	Spectrum<Real, NUM_SPECTRAL_SAMPLES> reflectance = albedo; // / AbsCosTheta(*outIncoming);
+	*outSampledSpecular = true;
 	// END BRDF::Sample_f
 
 	if (Equals(*outPDF, static_cast<Real>(0)))

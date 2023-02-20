@@ -9,36 +9,80 @@
 
 namespace PT
 {
+	/**
+	 * \brief Template constant to convert between degrees and radians (pi / 180). Just multiply a number with DEG_2_RAD.
+	 * \tparam T The numerical type to get the result in.
+	 */
 	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
 	constexpr inline T DEG_2_RAD{ std::numbers::pi_v<T> / static_cast<T>(180) };
 
+	/**
+	 * \brief Template constant to convert between radians and degrees (180 / pi). Just multiply a number with DEG_2_RAD.
+	 * \tparam T The numerical type to get the result in.
+	 */
 	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
 	constexpr inline T RAD_2_DEG{ static_cast<T>(180) / std::numbers::pi_v<T> };
 
+	/**
+	 * \brief Planck's constant, in Joule.Hertz^-1.
+	 * \tparam T The numerical type to get the result in.
+	 */
 	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
-	constexpr inline T PLANCK_CONSTANT = static_cast<T>(6.62607015e-34); // Joule.Hertz^-1
+	constexpr inline T PLANCK_CONSTANT = static_cast<T>(6.62607015e-34);
 
+	/**
+	 * \brief Speed of light in vacuum, in Meters.Second^-1.
+	 * \tparam T The numerical type to get the result in.
+	 */
 	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
-	constexpr inline T SPEED_LIGHT_VACUUM = static_cast<T>(299'792'458); // Meters.Second^-1
+	constexpr inline T SPEED_LIGHT_VACUUM = static_cast<T>(299'792'458);
 
+	/**
+	 * \brief Boltzmann's constant, in Joule.Kelvin^-1.
+	 * \tparam T The numerical type to get the result in.
+	 */
 	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
-	constexpr inline T BOLTZMANN_CONSTANT = static_cast<T>(1.380649e-23); // Joule.Kelvin^-1
+	constexpr inline T BOLTZMANN_CONSTANT = static_cast<T>(1.380649e-23);
 
+	/**
+	 * \brief Index of refraction of vacuum (1). Unitless.
+	 * \tparam T The numerical type to get the result in.
+	 */
 	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
 	constexpr inline T REFRACTIVE_VACUUM = static_cast<T>(1);
 
+	/**
+	 * \brief Utility function to convert between degrees and radians. Avoids manually multiplying by DEG_2_RAD.
+	 * \tparam T The numerical type to get the result in.
+	 * \param degrees The angle in degrees.
+	 * \return The angle in radians
+	 */
 	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
 	constexpr T DegToRad(T degrees)
 	{
 		return degrees * DEG_2_RAD<T>;
 	}
+
+	/**
+	 * \brief Utility function to convert between radians and degrees. Avoids manually multiplying by RAD_2_DEG.
+	 * \tparam T The numerical type to get the result in.
+	 * \param radians The angle in radians.
+	 * \return The angle in degrees
+	 */
 	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
 	constexpr T RadToDeg(T radians)
 	{
 		return radians * RAD_2_DEG<T>;
 	}
 
-
+	/**
+	 * \brief Restricts a value within a certain range.
+	 * \tparam T The numerical type to get the result in.
+	 * \param value The value to restrict.
+	 * \param minValue The minimum allowed value. This will be returned if value < minValue.
+	 * \param maxValue The maximum allowed value. This will be returned if value > maxValue.
+	 * \return The value, unchanged if it is within the range [minValue ; maxValue] or clamped to one of the bounds if it is outside.
+	 */
 	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
 	constexpr T Clamp(T value, T minValue, T maxValue)
 	{
@@ -53,12 +97,26 @@ namespace PT
 		return value;
 	}
 
+	/**
+	 * \brief Utility function that clamps a value within [0 ; 1]. Equivalent to Clamp(value, static_cast<T>(0), static_cast<T>(1)).
+	 * \tparam T The numerical type to get the result in.
+	 * \param value The value to restrict.
+	 * \return The value, clamped within [0 ; 1].
+	 */
 	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true>
 	constexpr T Saturate(T value)
 	{
 		return Clamp(value, static_cast<T>(0), static_cast<T>(1));
 	}
 
+	/**
+	 * \brief 1D linear interpolation.
+	 * \tparam T The numerical type to get the result in.
+	 * \param a First value.
+	 * \param b Second value, usually > a.
+	 * \param t Interpolation parameter. Should be within [0 ; 1].
+	 * \return The linear interpolated value between a and b, by an interpolation parameter t.
+	 */
 	template <typename T, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
 	constexpr T Lerp(T a, T b, T t)
 	{
@@ -66,6 +124,14 @@ namespace PT
 		return a + (b - a) * t;
 	}
 
+	/**
+	 * \brief Floating point equality function.
+	 * \tparam T The numerical type to get the result in, floating point type.
+	 * \param a The first floating point number.
+	 * \param b The second floating point number.
+	 * \param epsFactor The epsilon used for the comparison, allows for tolerance instead of strict equality.
+	 * \return true if the two floating point numbers are equal with respect to an epsilon factor, false otherwise.
+	 */
 	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
 	constexpr bool Equals(T a, T b, T epsFactor=500)
 	{
@@ -75,6 +141,13 @@ namespace PT
 		return min_a <= b && max_a >= b;
 	}
 
+	/**
+	 * \brief Strict equality function, fallback function when T is not a floating point type, uses the == operator.
+	 * \tparam T The numerical type to get the result in.
+	 * \param a The first number.
+	 * \param b The second number.
+	 * \return true if the two  numbers are equal, false otherwise.
+	 */
 	template <typename T, std::enable_if_t<std::is_arithmetic_v<T>, bool> = true, std::enable_if_t<!std::is_floating_point_v<T>, bool> = true>
 	constexpr bool Equals(T a, T b)
 	{

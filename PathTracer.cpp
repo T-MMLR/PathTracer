@@ -609,7 +609,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
     std::wstring output_file_name{ L"" };
     bool output_to_file{ false };
     bool output_to_window{ true };
-    size_t samples_per_pixel{ 32 };
+    size_t samples_per_pixel{ 1 };
 
     int num_args{ 0 };
     LPWSTR *args{ 0 };

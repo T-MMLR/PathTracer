@@ -75,15 +75,15 @@ namespace PT
 			return Bounds2<T> {Vector2<T> {start_x, start_y}, Vector2<T> {end_x - start_x, end_y - start_y}};
 		}
 
-		// TODO : fix
-		/*
-		constexpr Bounds2<T> Extends(const Bounds2<T>& ... others)
+		template<typename ...U>
+		constexpr Bounds2<T> Extends(const U&&... others)
 		{
+			static_assert(std::is_same_v<U, Bounds2<T>>);
 			size_t min_x = origin.GetX();
 			size_t min_y = origin.GetY();
 			size_t max_x = origin.GetX();
 			size_t max_y = origin.GetY();
-			std::vector<Bounds2<T>> vec = { others... };
+			std::vector<const Bounds2<T>> vec = { others... };
 			for (size_t i = 0; i < vec.size(); i++) {
 				const Bounds2<T>& bounds = vec[i];
 				if (bounds.GetOrigin().GetX() < min_x)
@@ -104,7 +104,7 @@ namespace PT
 				}
 			}
 			return Bounds2<T> {Vector2<T> {min_x, min_y}, Vector2<T> {max_x - min_x, max_y - min_y}};
-		}*/
+		}
 
 		constexpr Bounds2<T>& operator=(const Bounds2<T>& b)
 		{
@@ -112,8 +112,6 @@ namespace PT
 			size = b.size;
 			return *this;
 		}
-
-		// TODO : add translate, rotate, ... either to this class or Matrix4x4
 
 		template <typename U, std::enable_if_t<std::is_arithmetic_v<U>, bool>>
 		friend std::ostream& operator<<(std::ostream& os, const Bounds2<U>& v);
