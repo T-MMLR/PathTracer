@@ -18,36 +18,46 @@ Vector3<Real> RenderTileTask::PerPixel(const RayHit& hit, PathTracing& pt, size_
 {
 	switch (aov) {
 	case AOV::BEAUTY:
-		return (XYZToLinearRGB(pt.Render(pixel_x, pixel_y, tileX, tileY, film->GetSamplesPerPixel(), scene, camera, film).ToXYZ()) * 255).Clamp(0, 255);
+	{
+		Vector3<Real> linear_rgb_01 = XYZToLinearRGB(pt.Render(pixel_x, pixel_y, tileX, tileY, film->GetSamplesPerPixel(), scene, camera, film).ToXYZ());
+
+		linear_rgb_01 = ACESTonemapRGBLinear01(linear_rgb_01);
+
+		// Apply gamma correction to rendered pixel from beauty AOV
+		return LinearToGammaCorrected(linear_rgb_01);
+	}
 	case AOV::ALBEDO:
 		if (hit.HitShape->HasMaterial())
 		{
 			const Material& material = scene->GetMaterial(hit.HitShape->GetMaterialIndex());
-			return (XYZToLinearRGB(material.GetAlbedo().ToXYZ()) * 255).Clamp(0, 255);
+			// Apply gamma correction to albedo color
+			return LinearToGammaCorrected(XYZToLinearRGB(material.GetAlbedo().ToXYZ()));
 		}
 		else
 		{
-			return Vector3<Real> {static_cast<Real>((pixel_x % 6 < 3 ? 0 : 255) * (pixel_y % 6 < 3 ? 0 : 255)), 0, 0};
+			return Vector3<Real> {static_cast<Real>((pixel_x % 6 < 3 ? 0 : 1) * (pixel_y % 6 < 3 ? 0 : 1)), 0, 0};
 		}
 		break;
 	case AOV::SHAPE_UV:
-		return Vector3<Real>{Clamp(hit.UV.GetX() * 255, static_cast<Real>(0), static_cast<Real>(255)), Clamp(hit.UV.GetY() * 255, static_cast<Real>(0), static_cast<Real>(255)), 0};
+		return Vector3<Real>{hit.UV.GetX(), hit.UV.GetY(), 0};
 	case AOV::UV:
 		return Film::ERROR_COLOR;
 	case AOV::WS_NORMALS:
-		return (((hit.HitNormal + Vector3<Real>{1}) / 2) * 255).Clamp(0, 255);
+		return (hit.HitNormal + Vector3<Real>{1}) / 2;
 	case AOV::WS_POSITION: 
 		return hit.HitPosition;
 	case AOV::SHAPE_ID:
-		return RandomRGBColor(reinterpret_cast<size_t>(hit.HitShape.get()));
+		return RandomRGBColor01(reinterpret_cast<size_t>(hit.HitShape.get()));
 	case AOV::NODE_ID:
-		return RandomRGBColor(reinterpret_cast<size_t>(hit.HitNode));
+		return RandomRGBColor01(reinterpret_cast<size_t>(hit.HitNode));
 	case AOV::MATERIAL_ID:
-		return RandomRGBColor(hit.HitShape->HasMaterial() ? hit.HitShape->GetMaterialIndex() : -1);
+		return RandomRGBColor01(hit.HitShape->HasMaterial() ? hit.HitShape->GetMaterialIndex() : -1);
 	case AOV::SCREEN_COORDINATES:
-		return Vector3<Real>{Clamp(((ndc_x + 1) / 2) * 255, static_cast<Real>(0), static_cast<Real>(255)), Clamp(((ndc_y + 1) / 2) * 255, static_cast<Real>(0), static_cast<Real>(255)), 0};
+		return Vector3<Real>{(ndc_x + 1) / 2, (ndc_y + 1) / 2, 0};
 	case AOV::DEPTH:
-		return Vector3<Real>{Clamp(hit.tValue / camera.GetFarPlaneDistance(), static_cast<Real>(0), static_cast<Real>(1)) * 255};
+		return Vector3<Real>{Clamp(hit.tValue / camera.GetFarPlaneDistance(), static_cast<Real>(0), static_cast<Real>(1))};
+	default:
+		CHECK(false, "Invalid AOV value.");
 	}
 
 	return Film::ERROR_COLOR;
@@ -101,7 +111,7 @@ void RenderTileTask::operator()()
 					else
 					{
 						// Background when no hit : checkerboard
-						received_luminance = Vector3<Real>{ (tileX % 2 == 0) ^ (tileY % 2 == 0) ? Vector3<Real>{30} : Vector3<Real>(127) };
+						received_luminance = Vector3<Real>{ ((tileX % 2) == 0) ^ ((tileY % 2) == 0) ? Vector3<Real>{static_cast<Real>(0.10)} : Vector3<Real>(static_cast<Real>(0.5))};
 					}
 				}
 				tile.AddSampleFilmCoordinates(x, y, received_luminance);

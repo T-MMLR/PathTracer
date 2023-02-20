@@ -186,7 +186,7 @@ void Scene::Render(size_t cameraIndex, Film* film, AOV aov)
 							else
 							{
 								// Background when no hit : checkerboard
-								received_luminance = Vector3<Real>{ (tile_x % 2 == 0) ^ (tile_y % 2 == 0) ? Vector3<Real>{30} : Vector3<Real>(127) };
+								received_luminance = Vector3<Real>{ ((tile_x % 2) == 0) ^ ((tile_y % 2) == 0) ? Vector3<Real>{30} : Vector3<Real>(127) };
 							}
 						}
 						tile.AddSampleFilmCoordinates(x, y, received_luminance);

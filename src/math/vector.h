@@ -143,6 +143,18 @@ namespace PT
 			return *this;
 		}
 
+		constexpr Vector2<T> operator*(Vector2<T> v) const
+		{
+			return Vector2<T> {x * v.GetX(), y * v.GetY()};
+		}
+
+		constexpr Vector2<T>& operator*=(Vector2<T> v)
+		{
+			x *= v.GetX();
+			y *= v.GetY();
+			return *this;
+		}
+
 		constexpr Vector2<T> operator/(T s) const
 		{
 			CHECK(!Equals(s, static_cast<T>(0)), "Can not divide by zero.");
@@ -154,6 +166,22 @@ namespace PT
 			CHECK(!Equals(s, static_cast<T>(0)), "Can not divide by zero.");
 			x /= s;
 			y /= s;
+			return *this;
+		}
+
+		constexpr Vector2<T> operator/(Vector2<T> v) const
+		{
+			CHECK(!Equals(v.GetX(), static_cast<T>(0)), "Can not divide by zero.");
+			CHECK(!Equals(v.GetY(), static_cast<T>(0)), "Can not divide by zero.");
+			return Vector2<T> {x / v.GetX(), y / v.GetY()};
+		}
+
+		constexpr Vector2<T>& operator/=(Vector2<T> v)
+		{
+			CHECK(!Equals(v.GetX(), static_cast<T>(0)), "Can not divide by zero.");
+			CHECK(!Equals(v.GetY(), static_cast<T>(0)), "Can not divide by zero.");
+			x /= v.GetX();
+			y /= v.GetY();
 			return *this;
 		}
 
@@ -450,6 +478,19 @@ namespace PT
 			return *this;
 		}
 
+		constexpr Vector3<T> operator*(Vector3<T> v) const
+		{
+			return Vector3<T> {x * v.GetX(), y * v.GetY(), z * v.GetZ() };
+		}
+
+		constexpr Vector3<T>& operator*=(Vector3<T> v)
+		{
+			x *= v.GetX();
+			y *= v.GetY();
+			z *= v.GetZ();
+			return *this;
+		}
+
 		constexpr Vector3<T> operator/(T s) const
 		{
 			CHECK(!Equals(s, static_cast<T>(0)), "Can not divide by zero.");
@@ -462,6 +503,25 @@ namespace PT
 			x /= s;
 			y /= s;
 			z /= s;
+			return *this;
+		}
+
+		constexpr Vector3<T> operator/(Vector3<T> v) const
+		{
+			CHECK(!Equals(v.GetX(), static_cast<T>(0)), "Can not divide by zero.");
+			CHECK(!Equals(v.GetY(), static_cast<T>(0)), "Can not divide by zero.");
+			CHECK(!Equals(v.GetZ(), static_cast<T>(0)), "Can not divide by zero.");
+			return Vector3<T> {x / v.GetX(), y / v.GetY(), z / v.GetZ()};
+		}
+
+		constexpr Vector3<T>& operator/=(Vector3<T> v)
+		{
+			CHECK(!Equals(v.GetX(), static_cast<T>(0)), "Can not divide by zero.");
+			CHECK(!Equals(v.GetY(), static_cast<T>(0)), "Can not divide by zero.");
+			CHECK(!Equals(v.GetZ(), static_cast<T>(0)), "Can not divide by zero.");
+			x /= v.GetX();
+			y /= v.GetY();
+			z /= v.GetZ();
 			return *this;
 		}
 
@@ -754,6 +814,20 @@ namespace PT
 			return *this;
 		}
 
+		constexpr Vector4<T> operator*(Vector4<T> v) const
+		{
+			return Vector4<T> {x * v.GetX(), y * v.GetY(), z * v.GetZ(), w * v.GetW() };
+		}
+
+		constexpr Vector4<T>& operator*=(Vector4<T> v)
+		{
+			x *= v.GetX();
+			y *= v.GetY();
+			z *= v.GetZ();
+			w *= v.GetW();
+			return *this;
+		}
+
 		constexpr Vector4<T> operator/(T s) const
 		{
 			CHECK(!Equals(s, static_cast<T>(0)), "Can not divide by zero.");
@@ -767,6 +841,28 @@ namespace PT
 			y /= s;
 			z /= s;
 			w /= s;
+			return *this;
+		}
+
+		constexpr Vector4<T> operator/(Vector4<T> v) const
+		{
+			CHECK(!Equals(v.GetX(), static_cast<T>(0)), "Can not divide by zero.");
+			CHECK(!Equals(v.GetY(), static_cast<T>(0)), "Can not divide by zero.");
+			CHECK(!Equals(v.GetZ(), static_cast<T>(0)), "Can not divide by zero.");
+			CHECK(!Equals(v.GetW(), static_cast<T>(0)), "Can not divide by zero.");
+			return Vector4<T> {x / v.GetX(), y / v.GetY(), z / v.GetZ(), w / v.GetW()};
+		}
+
+		constexpr Vector4<T>& operator/=(Vector4<T> v)
+		{
+			CHECK(!Equals(v.GetX(), static_cast<T>(0)), "Can not divide by zero.");
+			CHECK(!Equals(v.GetY(), static_cast<T>(0)), "Can not divide by zero.");
+			CHECK(!Equals(v.GetZ(), static_cast<T>(0)), "Can not divide by zero.");
+			CHECK(!Equals(v.GetW(), static_cast<T>(0)), "Can not divide by zero.");
+			x /= v.GetX();
+			y /= v.GetY();
+			z /= v.GetZ();
+			w /= v.GetW();
 			return *this;
 		}
 

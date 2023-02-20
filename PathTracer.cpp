@@ -268,6 +268,8 @@ void Resize(uint32_t width, uint32_t height)
         g_ClientWidth = std::max(1u, width);
         g_ClientHeight = std::max(1u, height);
 
+        renderer.CancelRender();
+        renderer.WaitAndClearFilm(film);
         film->Resize(g_ClientWidth, g_ClientHeight);
         UpdateCamerasRatio();
     	hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, static_cast<void*>(film->GetBgrBuffer()));
@@ -487,6 +489,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
             case VK_RIGHT:
                 currentAOV = static_cast<AOV>((static_cast<int>(currentAOV) + 1) % static_cast<int>(AOV::AOV_NUM));
                 std::cout << "Current AOV : " << AOV_NAMES[static_cast<size_t>(currentAOV)] << std::endl;
+                renderer.CancelRender();
+                renderer.WaitAndClearFilm(film);
+                film->SetAOV(currentAOV);
                 ClearAndRender();
                 break;
             case VK_LEFT:
@@ -498,6 +503,9 @@ LRESULT CALLBACK WndProc(HWND hwnd, UINT message, WPARAM wParam, LPARAM lParam)
                 }
                 currentAOV = static_cast<AOV>(aov_index);
                 std::cout << "Current AOV : " << AOV_NAMES[static_cast<size_t>(currentAOV)] << std::endl;
+                renderer.CancelRender();
+                renderer.WaitAndClearFilm(film);
+                film->SetAOV(currentAOV);
                 ClearAndRender();
             }
                 break;
@@ -600,6 +608,8 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
     RGBSpectrumConversionMethod conversion_method{ RGBSpectrumConversionMethod::SMITS_1999 };
     std::wstring output_file_name{ L"" };
     bool output_to_file{ false };
+    bool output_to_window{ true };
+    size_t samples_per_pixel{ 32 };
 
     int num_args{ 0 };
     LPWSTR *args{ 0 };
@@ -608,7 +618,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
         return EXIT_FAILURE;
     }
 
-    for (int i = 1; i < num_args; i++)
+    for (int i = 0; i < num_args; i++)
     {
 	    if (wcscmp(args[i], L"-rgbToSpectrumMethod") == 0)
 	    {
@@ -647,6 +657,60 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
                 output_to_file = true;
                 i++;
             }
+        }
+        else if (wcscmp(args[i], L"-aov") == 0)
+        {
+            if (i >= num_args - 1)
+            {
+                OutputDebugString("Missing required parameter after -aov : aov number.\n");
+                return EXIT_FAILURE;
+            }
+            else
+            {
+                std::wstring aov_name{ args[i + 1] };
+
+                int aov_value = std::stoi(aov_name);
+                if (aov_value >= 0 && aov_value < static_cast<uint32_t>(AOV::AOV_NUM))
+                {
+                    currentAOV = static_cast<AOV>(aov_value);
+                }
+                else
+                {
+                    OutputDebugString("Invalid AOV value.");
+                    return EXIT_FAILURE;
+                }
+
+                i++;
+            }
+        }
+        else if (wcscmp(args[i], L"-samples") == 0)
+        {
+            if (i >= num_args - 1)
+            {
+                OutputDebugString("Missing required parameter after -samples : number of samples.\n");
+                return EXIT_FAILURE;
+            }
+            else
+            {
+                std::wstring samples_text{ args[i + 1] };
+
+                int samples_value = std::stoi(samples_text);
+                if (samples_value > 0)
+                {
+                    samples_per_pixel = static_cast<size_t>(samples_value);
+                }
+                else
+                {
+                    OutputDebugString("Invalid samples value.");
+                    return EXIT_FAILURE;
+                }
+
+                i++;
+            }
+        }
+        else if (wcscmp(args[i], L"-window") == 0)
+        {
+            output_to_window = true;
         }
     }
 
@@ -687,7 +751,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
         OutputDebugString(strstream.str().c_str());
     }
 
-    film = new Film{ g_ClientWidth , g_ClientHeight, 40 };
+    film = new Film{ g_ClientWidth , g_ClientHeight, currentAOV, samples_per_pixel, output_to_file ? FilmOutput::BOTH : FilmOutput::WINDOW };
     hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, static_cast<void*>(film->GetBgrBuffer()));
     UpdateCamerasRatio();
     g_IsInitialized = true;
@@ -762,15 +826,31 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
     if (output_to_file)
     {
         renderer.Wait();
+        film->Resolve();
         std::unique_ptr<ImageOutput> out = ImageOutput::create(output_file_name);
         if (!out)
         {
             return EXIT_FAILURE;
         }
-        ImageSpec spec(static_cast<int>(film->GetWidth()), static_cast<int>(film->GetHeight()), 3, TypeDesc::UINT8);
-        out->open(output_file_name, spec);
-        out->write_image(TypeDesc::UINT8, film->GetBgrBuffer());
-        out->close();
+
+        AOVTypeDesc aov_type = GetAOVType(film->GetAOV());
+
+        CHECK(aov_type != AOVTypeDesc::INVALID, "Invalid AOV type.");
+
+        if (aov_type == AOVTypeDesc::RGB255)
+        {
+            ImageSpec spec{ static_cast<int>(film->GetWidth()), static_cast<int>(film->GetHeight()), 3, TypeDesc::UINT8 };
+            out->open(output_file_name, spec);
+            out->write_image(TypeDesc::UINT8, std::get<uint8_t*>(film->GetImageBuffer()));
+            out->close();
+        }
+        else
+        {
+            ImageSpec spec{ static_cast<int>(film->GetWidth()), static_cast<int>(film->GetHeight()), 3, TypeDesc::FLOAT };
+            out->open(output_file_name, spec);
+            out->write_image(TypeDesc::FLOAT, std::get<float*>(film->GetImageBuffer()));
+            out->close();
+        }
     }
     else
     {

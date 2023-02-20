@@ -17,10 +17,10 @@ namespace PT
 	class RGB255Color
 	{
 	public:
-		constexpr explicit RGB255Color(uint8_t r, uint8_t g, uint8_t b);
+		constexpr RGB255Color(uint8_t r, uint8_t g, uint8_t b) : r{ r }, g{ g }, b{ b } {}
+		
 		template<typename T>
 		constexpr explicit RGB255Color(const Vector3<T>& linearRgb255);
-		constexpr explicit RGB255Color(const SRGB255Color& sRgbColor);
 
 		template<typename T, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
 		constexpr Vector3<T> To01() const;
@@ -70,10 +70,10 @@ namespace PT
 	class SRGB255Color
 	{
 	public:
-		constexpr explicit SRGB255Color(uint8_t r, uint8_t g, uint8_t b);
+
+		constexpr SRGB255Color(uint8_t r, uint8_t g, uint8_t b) : r{ r }, g{ g }, b{ b } {}
 		template<typename T>
 		constexpr explicit SRGB255Color(const Vector3<T>& sRgb255);
-		constexpr explicit SRGB255Color(const RGB255Color& linearColor);
 
 		template<typename T, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
 		constexpr Vector3<T> To01() const;

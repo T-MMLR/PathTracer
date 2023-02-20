@@ -20,14 +20,14 @@ namespace PT
 	template <typename T, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
 	constexpr T SRGB_A = static_cast<Real>(0.055);
 
-	inline Vector3<Real> RandomRGBColor(size_t seed)
+	inline Vector3<Real> RandomRGBColor01(size_t seed)
 	{
 		/*
 		 * The random number generator must be thread_local to avoid any race condition between the three calls to dis(mt) when using
 		 * multi-threading. This is seen as random pixel colors within a shape.
 		*/
 		static thread_local std::mt19937_64 mt;
-		static const std::uniform_real_distribution<Real> dis(0, 255);
+		static const std::uniform_real_distribution<Real> dis(0, 1);
 
 		mt.seed(seed);
 		return Vector3<Real>{ dis(mt), dis(mt), dis(mt) };
@@ -83,12 +83,12 @@ namespace PT
 	{
 		// Source : https://knarkowicz.wordpress.com/2016/01/06/aces-filmic-tone-mapping-curve/
 		// TODO : also implement https://github.com/TheRealMJP/BakingLab/blob/master/BakingLab/ACES.hlsl
-		T a = static_cast<T>(2.51);
-		T b = static_cast<T>(0.03);
-		T c = static_cast<T>(2.43);
-		T d = static_cast<T>(0.59);
-		T e = static_cast<T>(0.14);
-		return Clamp((hdrLinearRGB01 * (a * hdrLinearRGB01 + b)) / (hdrLinearRGB01 * (c * hdrLinearRGB01 + d) + e), static_cast<T>(0), static_cast<T>(1));
+		T a{ static_cast<T>(2.51) };
+		Vector3<T> b{ static_cast<T>(0.03) };
+		T c{ static_cast<T>(2.43) };
+		Vector3<T> d{ static_cast<T>(0.59) };
+		Vector3<T> e{ static_cast<T>(0.14) };
+		return ((hdrLinearRGB01 * (a * hdrLinearRGB01 + b)) / (hdrLinearRGB01 * (c * hdrLinearRGB01 + d) + e)).Clamp(static_cast<T>(0), static_cast<T>(1));
 	}
 
 

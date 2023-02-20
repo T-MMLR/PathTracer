@@ -31,7 +31,7 @@ target_include_directories(TestCommonMath PUBLIC "../src/shapes/")
 target_link_libraries(TestCommonMath PRIVATE assimp::assimp)
 add_test (NAME TestCommonMath COMMAND TestCommonMath)
 
-add_executable (TestRay "test_ray.cpp" "../PathTracer.h" "../src/math/vector.h" "../src/util/check.h" "../src/scene/Scene.h" "../src/scene/Scene.cpp" "../src/scene/SceneNode.h" "../src/scene/SceneNode.cpp" "../src/math/ray.h" "../src/math/matrix2.h" "../src/scene/SceneLoader.h" "../src/scene/SceneLoader.cpp"  "../src/shapes/Shape.h" "../src/shapes/Shape.cpp" "../src/math/matrix3.h" "../src/shapes/Triangle.h" "../src/shapes/Triangle.cpp" "../src/math/matrix4.h"  "../src/camera/Camera.h" "../src/camera/Camera.cpp" "../src/film/Film.h" "../src/film/Film.cpp" "../src/math/common.h" "../src/film/FilmTile.h" "../src/util/Semaphore.h" "../src/film/FilmTile.cpp" "../src/film/AOV.h" "../src/math/bounds.h" "../src/util/Progress.h" "../src/render/RenderTileTask.h" "../src/render/RenderTileTask.cpp" "../src/render/Renderer.h" "../src/render/Renderer.cpp" "../src/generated/CIEMatchingFunctions.h" "../src/color/CIE.h" "../src/color/Spectrum.cpp" "../src/color/Spectrum.h"  "../src/util/Progress.cpp" "../src/color/RGBUtil.h" "../src/color/Color.h" "../src/color/Color.cpp" "../src/render/PathTracing.h" "../src/render/PathTracing.cpp" "../src/material/Material.h" "../src/material/Material.cpp" "../src/color/Smits1999.h"  "../src/shapes/CompoundShape.h" "../src/shapes/CompoundShape.cpp" "../src/material/BRDF.h")
+add_executable (TestRay "test_ray.cpp" "../PathTracer.h" "../src/math/vector.h" "../src/util/check.h" "../src/scene/Scene.h" "../src/scene/Scene.cpp" "../src/scene/SceneNode.h" "../src/scene/SceneNode.cpp" "../src/math/ray.h" "../src/math/matrix2.h" "../src/scene/SceneLoader.h" "../src/scene/SceneLoader.cpp"  "../src/shapes/Shape.h" "../src/shapes/Shape.cpp" "../src/math/matrix3.h" "../src/shapes/Triangle.h" "../src/shapes/Triangle.cpp" "../src/math/matrix4.h"  "../src/camera/Camera.h" "../src/camera/Camera.cpp" "../src/film/Film.h" "../src/film/Film.cpp" "../src/math/common.h" "../src/film/FilmTile.h" "../src/util/Semaphore.h" "../src/film/FilmTile.cpp" "../src/film/AOV.h" "../src/math/bounds.h" "../src/util/Progress.h" "../src/render/RenderTileTask.h" "../src/render/RenderTileTask.cpp" "../src/render/Renderer.h" "../src/render/Renderer.cpp" "../src/generated/CIEMatchingFunctions.h" "../src/color/CIE.h" "../src/color/Spectrum.cpp" "../src/color/Spectrum.h"  "../src/util/Progress.cpp" "../src/color/RGBUtil.h" "../src/color/Color.h"  "../src/render/PathTracing.h" "../src/render/PathTracing.cpp" "../src/material/Material.h" "../src/material/Material.cpp" "../src/color/Smits1999.h"  "../src/shapes/CompoundShape.h" "../src/shapes/CompoundShape.cpp" "../src/material/BRDF.h")
 
 # add_executable (TestRay "../src/scene/Scene.cpp" "../src/scene/SceneNode.cpp" "test_ray.cpp" "../src/shapes/Shape.cpp" "../src/shapes/Triangle.cpp")
 set_property(TARGET TestRay PROPERTY CXX_STANDARD 23)
@@ -44,7 +44,7 @@ target_include_directories(TestRay PUBLIC "../src/shapes/")
 target_link_libraries(TestRay PRIVATE assimp::assimp)
 add_test (NAME TestRay COMMAND TestRay)
 
-add_executable (TestColor "../src/color/Color.cpp" "test_color.cpp")
+add_executable (TestColor  "test_color.cpp")
 set_property(TARGET TestColor PROPERTY CXX_STANDARD 23)
 target_include_directories(TestColor PUBLIC "../")
 target_include_directories(TestColor PUBLIC "../src/")

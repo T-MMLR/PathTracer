@@ -247,11 +247,11 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> PathTracing::Render(size_t pixelX, size_t p
 					// Sample the BRDF using this 2D sample position : we get a random incoming direction (wi), the reflectance of BRDF(wi, wo) and the associated PDF
 					Spectrum<Real, NUM_SPECTRAL_SAMPLES> surface_refl = scene->GetMaterial(hit.HitShape->GetMaterialIndex()).Sample_f(hit, wo, sample_position, &wi, &pdf, &sampled_specular);
 
-					CHECK(wi.IsNormalized(), "Sampled incoming direction (omega i) should be normalized.");
 					if (/*Equals(pdf, static_cast<Real>(0))*/ pdf < 0.1 || surface_refl.IsZero())
 					{
 						break;
 					}
+					CHECK(wi.IsNormalized(), "Sampled incoming direction (omega i) should be normalized.");
 					// THIS CAUSES THE SPECKLES
 					throughput *= surface_refl * std::abs(/*static_cast<Real>(0), */wi.Dot(hit.HitNormal)) / pdf;
 
