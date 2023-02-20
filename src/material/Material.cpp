@@ -45,20 +45,45 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> Material::GetEmissive() const
 }
 
 Spectrum<Real, NUM_SPECTRAL_SAMPLES> Material::f(RayHit& hit, const Vector3<Real>& outgoing,
-	const Vector3<Real>& incoming) const
+	const Vector3<Real>& incoming, MaterialFlags flags) const
 {
 	Vector3<Real> wi = WorldToLocal(hit, incoming), wo = WorldToLocal(hit, outgoing);
 	// albedo is the reflectance
 	// return albedo / std::numbers::pi_v<Real>;
 
-	return Spectrum<Real, NUM_SPECTRAL_SAMPLES>{0, SpectrumUsage::REFLECTANCE};
+	Real matched{ 0 };
+
+	Spectrum<Real, NUM_SPECTRAL_SAMPLES> refl{0, SpectrumUsage::REFLECTANCE};
+	if ((flags | MaterialFlags::SPECULAR_REFL) != MaterialFlags::NONE)
+	{
+		// Reflectance for specular reflection is dirac delta, set it to 0
+		matched += 1;
+	}
+	if ((flags | MaterialFlags::DIFFUSE_REFL) != MaterialFlags::NONE)
+	{
+		refl += albedo / std::numbers::pi_v<Real>;
+		matched += 1;
+	}
+
+	return refl / matched;
 }
 
-Real Material::PDF(RayHit& hit, const Vector3<Real>& outgoing, const Vector3<Real>& incoming) const
+Real Material::PDF(RayHit& hit, const Vector3<Real>& outgoing, const Vector3<Real>& incoming, MaterialFlags flags) const
 {
 	Vector3<Real> wi = WorldToLocal(hit, incoming), wo = WorldToLocal(hit, outgoing);
-	// return wo.IsInSameHemisphere(wi) ? AbsCosTheta(wi) / std::numbers::pi_v<Real> : 0;
-	return 0;
+	Real pdf{ 0 };
+	Real matched{ 0 };
+	if ((flags | MaterialFlags::SPECULAR_REFL) != MaterialFlags::NONE)
+	{
+		pdf += 0;
+		matched += 1;
+	}
+	if ((flags | MaterialFlags::DIFFUSE_REFL) != MaterialFlags::NONE)
+	{
+		pdf += wo.IsInSameHemisphere(wi) ? AbsCosTheta(wi) / std::numbers::pi_v<Real> : 0;
+		matched += 1;
+	}
+	return pdf / matched;
 }
 
 Vector2<Real> Material::ConcentricSampleDisk(const Vector2<Real>& u) const
@@ -93,7 +118,7 @@ Vector3<Real> Material::CosineSampleHemisphere(const Vector2<Real>& u) const
 }
 
 Spectrum<Real, NUM_SPECTRAL_SAMPLES> Material::Sample_f(RayHit& hit, const Vector3<Real>& outgoing,
-                                                        const Vector2<Real>& samplePosition, Vector3<Real>* outIncoming, Real* outPDF, bool* outSampledSpecular) const
+                                                        const Vector2<Real>& samplePosition, Vector3<Real>* outIncoming, Real* outPDF, bool* outSampledSpecular, MaterialFlags flags) const
 {
 	Vector3<Real> wo = WorldToLocal(hit, outgoing);
 	// If the outgoing direction is parallel to the surface, we know that the cosine term cos theta will cancel it
@@ -103,8 +128,62 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> Material::Sample_f(RayHit& hit, const Vecto
 	}
 	*outPDF = 0;
 
+	Spectrum<Real, NUM_SPECTRAL_SAMPLES> reflectance{ static_cast<Real>(0), SpectrumUsage::REFLECTANCE };
+
 	// TODO : update https://github.com/mmp/pbrt-v3/blob/aaa552a4b9cbf9dccb71450f47b268e0ed6370e2/src/core/reflection.cpp#L757
 	// BEGIN BRDF::Sample_f
+	if (flags == MaterialFlags::SPECULAR_REFL)
+	{
+		*outIncoming = Vector3<Real>{ -wo.GetX(), -wo.GetY(), wo.GetZ() };
+		*outPDF = 1;
+		reflectance = albedo / AbsCosTheta(*outIncoming);
+		*outSampledSpecular = true;
+	}
+	else if (flags == MaterialFlags::DIFFUSE_REFL)
+	{
+		*outIncoming = CosineSampleHemisphere(samplePosition);
+		if (outgoing.GetY() < 0)
+		{
+			*outIncoming = Vector3<Real>{ outIncoming->GetX(), -outIncoming->GetY(), outIncoming->GetZ() };
+		}
+		*outPDF = PDF(hit, outgoing, *outIncoming, flags);
+		reflectance = f(hit, outgoing, *outIncoming, flags);
+		*outSampledSpecular = false;
+	}
+	else
+	{
+		if (samplePosition.GetX() < static_cast<Real>(0.5))
+		{
+			*outSampledSpecular = false;
+			*outIncoming = CosineSampleHemisphere(samplePosition);
+			if (outgoing.GetY() < 0)
+			{
+				*outIncoming = Vector3<Real>{ outIncoming->GetX(), -outIncoming->GetY(), outIncoming->GetZ() };
+			}
+			
+		}
+		else
+		{
+			*outSampledSpecular = true;
+			*outIncoming = Vector3<Real>{ -wo.GetX(), -wo.GetY(), wo.GetZ() };
+			
+		}
+
+		// Specular
+		// Can't call f(hit, outgoing, *outIncoming, MaterialFlags::SPECULAR_REFL) directly because the reflectance would be 0 
+		reflectance = albedo/* / AbsCosTheta(*outIncoming)*/;
+		// Diffuse
+		reflectance += f(hit, outgoing, *outIncoming, MaterialFlags::DIFFUSE_REFL);
+		reflectance /= 2;
+
+		// Specular
+		*outPDF = 1;
+		// Diffuse
+		*outPDF += PDF(hit, outgoing, *outIncoming, flags);
+		*outPDF /= 2;		
+	}
+
+
 	/**outIncoming = CosineSampleHemisphere(samplePosition);
 	if (outgoing.GetY() < 0)
 	{
@@ -113,10 +192,10 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> Material::Sample_f(RayHit& hit, const Vecto
 	*outPDF = PDF(hit, outgoing, *outIncoming);
 	Spectrum<Real, NUM_SPECTRAL_SAMPLES> reflectance = f(hit, outgoing, *outIncoming);
 	*outSampledSpecular = false;*/
-	*outIncoming = Vector3<Real>{ -wo.GetX(), wo.GetY(), -wo.GetZ() };
+	/**outIncoming = Vector3<Real>{ -wo.GetX(), -wo.GetY(), wo.GetZ() };
 	*outPDF = 1;
 	Spectrum<Real, NUM_SPECTRAL_SAMPLES> reflectance = albedo; // / AbsCosTheta(*outIncoming);
-	*outSampledSpecular = true;
+	*outSampledSpecular = true;*/
 	// END BRDF::Sample_f
 
 	if (Equals(*outPDF, static_cast<Real>(0)))

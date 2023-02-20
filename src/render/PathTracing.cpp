@@ -74,8 +74,8 @@ static Spectrum<Real, NUM_SPECTRAL_SAMPLES> EstimateDirectLight(RayHit& hit, con
 
 	if (light_pdf > 0 && !incoming_at_surface.IsZero())
 	{
-		Spectrum<Real, NUM_SPECTRAL_SAMPLES> refl = surface_material.f(hit, wo, sampled_wi) * std::max(static_cast<Real>(0), sampled_wi.Dot(hit.HitNormal));
-		brdf_pdf = surface_material.PDF(hit, wo, sampled_wi);
+		Spectrum<Real, NUM_SPECTRAL_SAMPLES> refl = surface_material.f(hit, wo, sampled_wi, MaterialFlags::DIFFUSE_REFL) * std::max(static_cast<Real>(0), sampled_wi.Dot(hit.HitNormal));
+		brdf_pdf = surface_material.PDF(hit, wo, sampled_wi, MaterialFlags::DIFFUSE_REFL);
 
 		if (!refl.IsZero())
 		{
@@ -101,7 +101,7 @@ static Spectrum<Real, NUM_SPECTRAL_SAMPLES> EstimateDirectLight(RayHit& hit, con
 	bool sampled_specular{ false };
 	sample = Vector2<Real>{ dis(rand), dis(rand) };
 	// TODO : check if abs is needed
-	Spectrum<Real, NUM_SPECTRAL_SAMPLES> refl = surface_material.Sample_f(hit, wo, sample, &brdf_sampled_wi, &brdf_pdf, &sampled_specular)/* * std::abs(brdf_sampled_wi.Dot(wo))*/;
+	Spectrum<Real, NUM_SPECTRAL_SAMPLES> refl = surface_material.Sample_f(hit, wo, sample, &brdf_sampled_wi, &brdf_pdf, &sampled_specular, MaterialFlags::DIFFUSE_REFL)/* * std::abs(brdf_sampled_wi.Dot(wo))*/;
 	refl *= std::max(static_cast<Real>(0), brdf_sampled_wi.Dot(hit.HitNormal));
 	
 	incoming_at_surface = Spectrum<Real, NUM_SPECTRAL_SAMPLES>{ static_cast<Real>(0), SpectrumUsage::ILLUMINANT };
@@ -228,7 +228,7 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> PathTracing::Render(size_t pixelX, size_t p
 					// Direct lighting (only for BRDFs of the surface material that are not specular)
 					// specular is always false in EstimateDirect, we don't account for specular materials
 					// TODO : enable for specular materials
-					// li += throughput * SampleOneLight(hit, ray.GetNormalizedDirection(), *scene, rand);
+					li += throughput * SampleOneLight(hit, ray.GetNormalizedDirection(), *scene, rand);
 
 					Vector3<Real> wo = -ray.GetNormalizedDirection();
 
@@ -239,7 +239,7 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> PathTracing::Render(size_t pixelX, size_t p
 					// Random sample 2D position [0 ; 1]²
 					Vector2<Real> sample_position{ dis(rand), dis(rand) };
 					// Sample the BRDF using this 2D sample position : we get a random incoming direction (wi), the reflectance of BRDF(wi, wo) and the associated PDF
-					Spectrum<Real, NUM_SPECTRAL_SAMPLES> surface_refl = scene->GetMaterial(hit.HitShape->GetMaterialIndex()).Sample_f(hit, wo, sample_position, &wi, &pdf, &sampled_specular);
+					Spectrum<Real, NUM_SPECTRAL_SAMPLES> surface_refl = scene->GetMaterial(hit.HitShape->GetMaterialIndex()).Sample_f(hit, wo, sample_position, &wi, &pdf, &sampled_specular, MaterialFlags::ALL);
 
 					if (/*Equals(pdf, static_cast<Real>(0))*/ pdf < 0.1 || surface_refl.IsZero())
 					{

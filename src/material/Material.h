@@ -11,6 +11,25 @@
 
 namespace PT
 {
+	enum class MaterialFlags
+	{
+		NONE = 0,
+		DIFFUSE_REFL = 1,
+		SPECULAR_REFL = 2,
+		ALL = 3,
+	};
+
+	inline MaterialFlags operator|(MaterialFlags a, MaterialFlags b)
+	{
+		return static_cast<MaterialFlags>(static_cast<int>(a) | static_cast<int>(b));
+	}
+
+	inline MaterialFlags operator&(MaterialFlags a, MaterialFlags b)
+	{
+		return static_cast<MaterialFlags>(static_cast<int>(a) & static_cast<int>(b));
+	}
+
+
 	class Material
 	{
 	public:
@@ -46,14 +65,14 @@ namespace PT
 
 		Real AbsCosTheta(const Vector3<Real>& v) const { return std::abs(v.GetY()); }
 
-		Spectrum<Real, NUM_SPECTRAL_SAMPLES> f(RayHit& hit, const Vector3<Real>& outgoing, const Vector3<Real>& incoming) const;
-		Real PDF(RayHit& hit, const Vector3<Real>& outgoing, const Vector3<Real>& incoming) const;
+		Spectrum<Real, NUM_SPECTRAL_SAMPLES> f(RayHit& hit, const Vector3<Real>& outgoing, const Vector3<Real>& incoming, MaterialFlags flags) const;
+		Real PDF(RayHit& hit, const Vector3<Real>& outgoing, const Vector3<Real>& incoming, MaterialFlags flags) const;
 
 		Vector2<Real> ConcentricSampleDisk(const Vector2<Real>& u) const;
 
 		Vector3<Real> CosineSampleHemisphere(const Vector2<Real>& u) const;
 
-		Spectrum<Real, NUM_SPECTRAL_SAMPLES> Sample_f(RayHit& hit, const Vector3<Real>& outgoing, const Vector2<Real>& samplePosition, _Out_ Vector3<Real>* outIncoming, _Out_ Real* outPDF, _Out_ bool* outSampledSpecular) const;
+		Spectrum<Real, NUM_SPECTRAL_SAMPLES> Sample_f(RayHit& hit, const Vector3<Real>& outgoing, const Vector2<Real>& samplePosition, _Out_ Vector3<Real>* outIncoming, _Out_ Real* outPDF, _Out_ bool* outSampledSpecular, MaterialFlags flags) const;
 
 
 		static const std::string DEFAULT_MATERIAL_NAME;
