@@ -23,6 +23,21 @@ Material::Material(const std::string& name, const Spectrum<Real, NUM_SPECTRAL_SA
 	}
 }
 
+Material::Material(const std::string& name, const Spectrum<Real, NUM_SPECTRAL_SAMPLES>& albedo,
+	std::optional<Spectrum<Real, NUM_SPECTRAL_SAMPLES>> emissive,
+	std::optional<Real> specular) : name{ name }, albedo{ albedo }, emissive{ emissive }, specular{ specular }
+{
+	if (emissive.has_value())
+	{
+		CHECK(emissive.value().GetUsage() == SpectrumUsage::ILLUMINANT, "An emissive spectrum should have usage SpectrumUsage::ILLUMINANT.");
+	}
+
+	if (specular.has_value())
+	{
+		CHECK(specular.value() >= 0 && specular.value() <= 1, "A specular value should be between 0 and 1.");
+	}
+}
+
 const std::string& Material::GetName() const
 {
 	return name;
@@ -44,17 +59,27 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> Material::GetEmissive() const
 	return emissive.value();
 }
 
+bool Material::HasSpecular() const
+{
+	return specular.has_value();
+}
+
+Real Material::GetSpecular() const
+{
+	CHECK(specular.has_value(), "You should first call HasSpecular before accessing the specular.");
+	return specular.value();
+}
+
 Spectrum<Real, NUM_SPECTRAL_SAMPLES> Material::f(RayHit& hit, const Vector3<Real>& outgoing,
-	const Vector3<Real>& incoming, MaterialFlags flags) const
+                                                 const Vector3<Real>& incoming, MaterialFlags flags) const
 {
 	Vector3<Real> wi = WorldToLocal(hit, incoming), wo = WorldToLocal(hit, outgoing);
-	// albedo is the reflectance
-	// return albedo / std::numbers::pi_v<Real>;
 
+	// albedo is the reflectance
 	Real matched{ 0 };
 
 	Spectrum<Real, NUM_SPECTRAL_SAMPLES> refl{0, SpectrumUsage::REFLECTANCE};
-	if ((flags | MaterialFlags::SPECULAR_REFL) != MaterialFlags::NONE)
+	if ((flags | MaterialFlags::SPECULAR_REFL) != MaterialFlags::NONE && HasSpecular())
 	{
 		// Reflectance for specular reflection is dirac delta, set it to 0
 		matched += 1;
@@ -65,6 +90,8 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> Material::f(RayHit& hit, const Vector3<Real
 		matched += 1;
 	}
 
+	CHECK(!Equals(matched, static_cast<Real>(0)), "No BRDF matches the flags.");
+
 	return refl / matched;
 }
 
@@ -73,7 +100,7 @@ Real Material::PDF(RayHit& hit, const Vector3<Real>& outgoing, const Vector3<Rea
 	Vector3<Real> wi = WorldToLocal(hit, incoming), wo = WorldToLocal(hit, outgoing);
 	Real pdf{ 0 };
 	Real matched{ 0 };
-	if ((flags | MaterialFlags::SPECULAR_REFL) != MaterialFlags::NONE)
+	if ((flags | MaterialFlags::SPECULAR_REFL) != MaterialFlags::NONE && HasSpecular())
 	{
 		pdf += 0;
 		matched += 1;
@@ -83,12 +110,15 @@ Real Material::PDF(RayHit& hit, const Vector3<Real>& outgoing, const Vector3<Rea
 		pdf += wo.IsInSameHemisphere(wi) ? AbsCosTheta(wi) / std::numbers::pi_v<Real> : 0;
 		matched += 1;
 	}
+
+	CHECK(!Equals(matched, static_cast<Real>(0)), "No BRDF matches the flags.");
+
 	return pdf / matched;
 }
 
 Vector2<Real> Material::ConcentricSampleDisk(const Vector2<Real>& u) const
 {
-	// Map uniform random numbers to $[-1,1]^2$
+	// [0 ; 1]² to [-1 ; 1]²
 	Vector2<Real> uOffset = static_cast<Real>(2) * u - Vector2<Real>{1, 1};
 
 	// Handle degeneracy at the origin
@@ -110,7 +140,7 @@ Vector2<Real> Material::ConcentricSampleDisk(const Vector2<Real>& u) const
 Vector3<Real> Material::CosineSampleHemisphere(const Vector2<Real>& u) const
 {
 	Vector2<Real> d = ConcentricSampleDisk(u);
-	CHECK(d.SqrLength() <= 1, "A point sampled on a disk must be within a radius of 1.");
+	// CHECK(d.SqrLength() <= 1, "A point sampled on a disk must be within a radius of 1.");
 	// height (y) = 1 - x² - z²
 	// Samples the hemisphere, with cosine importance sampling
 	Real h = std::sqrt(std::max(static_cast<Real>(0), 1 - d.GetX() * d.GetX() - d.GetY() * d.GetY()));
@@ -129,17 +159,17 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> Material::Sample_f(RayHit& hit, const Vecto
 	*outPDF = 0;
 
 	Spectrum<Real, NUM_SPECTRAL_SAMPLES> reflectance{ static_cast<Real>(0), SpectrumUsage::REFLECTANCE };
-
-	// TODO : update https://github.com/mmp/pbrt-v3/blob/aaa552a4b9cbf9dccb71450f47b268e0ed6370e2/src/core/reflection.cpp#L757
+	
 	// BEGIN BRDF::Sample_f
 	if (flags == MaterialFlags::SPECULAR_REFL)
 	{
+		CHECK(HasSpecular(), "No specular BRDF found.");
 		*outIncoming = Vector3<Real>{ -wo.GetX(), -wo.GetY(), wo.GetZ() };
 		*outPDF = 1;
 		reflectance = albedo / AbsCosTheta(*outIncoming);
 		*outSampledSpecular = true;
 	}
-	else if (flags == MaterialFlags::DIFFUSE_REFL)
+	else if (flags == MaterialFlags::DIFFUSE_REFL || !HasSpecular())
 	{
 		*outIncoming = CosineSampleHemisphere(samplePosition);
 		if (outgoing.GetY() < 0)
@@ -152,7 +182,13 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> Material::Sample_f(RayHit& hit, const Vecto
 	}
 	else
 	{
-		if (samplePosition.GetX() < static_cast<Real>(0.5))
+		// GetSpecular()% chances to sample specular, 100 - GetSpecular()% chanced to sample diffuse
+		if (samplePosition.GetX() < GetSpecular())
+		{
+			*outSampledSpecular = true;
+			*outIncoming = Vector3<Real>{ -wo.GetX(), -wo.GetY(), wo.GetZ() };
+		}
+		else
 		{
 			*outSampledSpecular = false;
 			*outIncoming = CosineSampleHemisphere(samplePosition);
@@ -160,18 +196,13 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> Material::Sample_f(RayHit& hit, const Vecto
 			{
 				*outIncoming = Vector3<Real>{ outIncoming->GetX(), -outIncoming->GetY(), outIncoming->GetZ() };
 			}
-			
 		}
-		else
-		{
-			*outSampledSpecular = true;
-			*outIncoming = Vector3<Real>{ -wo.GetX(), -wo.GetY(), wo.GetZ() };
-			
-		}
+
+		// TODO : maybe weigh using GetSpecular()
 
 		// Specular
 		// Can't call f(hit, outgoing, *outIncoming, MaterialFlags::SPECULAR_REFL) directly because the reflectance would be 0 
-		reflectance = albedo/* / AbsCosTheta(*outIncoming)*/;
+		reflectance = albedo;
 		// Diffuse
 		reflectance += f(hit, outgoing, *outIncoming, MaterialFlags::DIFFUSE_REFL);
 		reflectance /= 2;
@@ -183,19 +214,6 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> Material::Sample_f(RayHit& hit, const Vecto
 		*outPDF /= 2;		
 	}
 
-
-	/**outIncoming = CosineSampleHemisphere(samplePosition);
-	if (outgoing.GetY() < 0)
-	{
-		*outIncoming = Vector3<Real>{outIncoming->GetX(), -outIncoming->GetY(), outIncoming->GetZ()};
-	}
-	*outPDF = PDF(hit, outgoing, *outIncoming);
-	Spectrum<Real, NUM_SPECTRAL_SAMPLES> reflectance = f(hit, outgoing, *outIncoming);
-	*outSampledSpecular = false;*/
-	/**outIncoming = Vector3<Real>{ -wo.GetX(), -wo.GetY(), wo.GetZ() };
-	*outPDF = 1;
-	Spectrum<Real, NUM_SPECTRAL_SAMPLES> reflectance = albedo; // / AbsCosTheta(*outIncoming);
-	*outSampledSpecular = true;*/
 	// END BRDF::Sample_f
 
 	if (Equals(*outPDF, static_cast<Real>(0)))
@@ -217,6 +235,15 @@ std::ostream& PT::operator<<(std::ostream& os, const Material& m)
 	else
 	{
 		os << "no emissive";
+	}
+	os << ", ";
+	if (m.HasSpecular())
+	{
+		os << "specular = " << m.GetSpecular();
+	}
+	else
+	{
+		os << "no specular";
 	}
 	os << ")";
 	return os;

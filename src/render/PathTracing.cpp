@@ -6,11 +6,6 @@
 using namespace PT;
 
 
-static Spectrum<Real, NUM_SPECTRAL_SAMPLES> TransparentChecker(size_t tileX, size_t tileY)
-{
-	return Spectrum<Real, NUM_SPECTRAL_SAMPLES>{ static_cast<Real>((tileX % 2 == 0) ^ (tileY % 2 == 0) ? 0.1 : 0.5), SpectrumUsage::ILLUMINANT };
-}
-
 PathTracing::PathTracing(size_t pathDepth, Real russianRouletteThreshold) : pathDepth{ pathDepth }, russianRouletteThreshold{russianRouletteThreshold}
 {
 	CHECK(pathDepth > 0, "The number of rays in a path must be at least 1.");
@@ -163,7 +158,7 @@ static Spectrum<Real, NUM_SPECTRAL_SAMPLES> SampleOneLight(RayHit& hit, const Ve
 }
 
 
-Spectrum<Real, NUM_SPECTRAL_SAMPLES> PathTracing::Render(size_t pixelX, size_t pixelY, size_t tileX, size_t tileY, size_t samples, Scene *scene, Camera& camera, Film *film)
+Spectrum<Real, NUM_SPECTRAL_SAMPLES> PathTracing::Render(size_t pixelX, size_t pixelY, size_t, size_t, size_t samples, Scene *scene, Camera& camera, Film *film)
 {
 	static std::mt19937_64 rand;
 
@@ -227,7 +222,6 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> PathTracing::Render(size_t pixelX, size_t p
 
 					// Direct lighting (only for BRDFs of the surface material that are not specular)
 					// specular is always false in EstimateDirect, we don't account for specular materials
-					// TODO : enable for specular materials
 					li += throughput * SampleOneLight(hit, ray.GetNormalizedDirection(), *scene, rand);
 
 					Vector3<Real> wo = -ray.GetNormalizedDirection();

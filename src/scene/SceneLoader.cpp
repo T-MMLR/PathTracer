@@ -103,16 +103,6 @@ std::shared_ptr<Scene> PT::SceneLoader::LoadScene(const char* path) const
 	return scene;
 }
 
-#ifdef _DEBUG
-/*
-static std::ostream& operator<<(std::ostream& os, const aiMatrix4x4& m)
-{
-    os << "aiMatrix4x4(" << m.a1 << ", " << m.a2 << ", " << m.a3 << ", " << m.a4 << ", " << m.b1 << ", " << m.b2 << ", " << m.b3 << ", " << m.b4 << ", " << m.c1 << ", " << m.c2 << ", " << m.c3 << ", " << m.c4 << ", " << m.d1 << ", " << m.d2 << ", " << m.d3 << ", " << m.d4 << ")";
-    return os;
-}
-*/
-#endif
-
 std::shared_ptr<SceneNode> PT::SceneLoader::LoadSceneNode(const aiScene* assimpScene, std::shared_ptr<Scene> scene, const aiNode* node, std::shared_ptr<SceneNode> parent) const
 {
     if (node == nullptr)
@@ -217,7 +207,17 @@ Material SceneLoader::LoadMaterial(const aiMaterial* material) const
         }
     }
 
-    return Material{ material_name, material_albedo, material_emissive };
+    float specular;
+    std::optional<Real> material_specular{ std::nullopt };
+    if (material->Get(AI_MATKEY_ROUGHNESS_FACTOR, specular) == AI_SUCCESS)
+    {
+        if (!Equals(static_cast<Real>(specular), static_cast<Real>(0)))
+        {
+            material_specular = static_cast<Real>(specular);
+        }
+    }
+
+    return Material{ material_name, material_albedo, material_emissive, material_specular };
 }
 
 /**

@@ -48,9 +48,9 @@ using namespace OIIO;
 // Use WARP adapter
 bool g_UseWarp = false;
 
-uint32_t g_ClientWidth = 500;
+uint32_t g_ClientWidth = 640;
 
-uint32_t g_ClientHeight = 400;
+uint32_t g_ClientHeight = 360;
 
 // Set to true once the DX12 objects have been initialized.
 bool g_IsInitialized = false;
@@ -83,6 +83,9 @@ static bool useRegion{ false };
 
 static AOV currentAOV = AOV::BEAUTY;
 
+/**
+ * \brief Set PARALLEL to 0 to disable multithreading.
+ */
 #define PARALLEL 1
 #if PARALLEL
 Renderer renderer;
@@ -156,53 +159,6 @@ HWND CreateWindow(const wchar_t* windowClassName, HINSTANCE hInst,
 
     return hWnd;
 }
-/*
-static std::atomic_bool needs_re_render{true};
-
-void ReRender()
-{
-    needs_re_render = true;
-    needs_re_render.notify_one();
-}
-
-static void StartRenderThread()
-{
-    std::cout << "Starting new render thread." << std::endl;
-    render_thread = new std::thread([&]()
-		{
-            std::mutex mutex;
-            std::condition_variable cv;
-            while (true)
-            {
-                std::cout << "Waiting for needs_re_render." << std::endl;
-                // std::unique_lock lock(mutex);
-                needs_re_render.wait(true);
-                {
-                    std::cout << "Re-render." << std::endl;
-                	// Apply camera changes
-                    Camera& camera = scene->GetCamera(scene->GetMainCameraIndex());
-                    if (camera.IsDirty())
-                    {
-						scene->GetCamera(scene->GetMainCameraIndex()).UpdateProjectionMatrix();
-                    }
-
-                    std::chrono::high_resolution_clock clock;
-                    auto t0 = clock.now();
-
-                    film->Clear();
-                    scene->Render(scene->GetMainCameraIndex(), film);
-                    auto t1 = clock.now();
-                    auto delta_time = t1 - t0;
-                    double elapsed_seconds = delta_time.count() * 1e-9;
-                    std::cout << "Render finished (thread id : " << std::this_thread::get_id() << ") : " << elapsed_seconds << "s." << std::endl;
-                    needs_re_render = false;
-                }
-            }
-        });
-    // TODO : handle join or detach
-    render_thread->detach();
-    ReRender();
-}*/
 
 
 void Update()
@@ -237,6 +193,9 @@ void Update()
     hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, static_cast<void*>(film->GetBgrBuffer()));
 }
 
+/**
+ * \brief Applies all camera modifications and computes the new aspect ratio, based on the window size.
+ */
 static void UpdateCamerasRatio()
 {
     Real aspect_ratio = g_ClientWidth / static_cast<Real>(g_ClientHeight);
@@ -248,10 +207,14 @@ static void UpdateCamerasRatio()
     }
 }
 
+/**
+ * \brief Cancels the current render tasks, clears the film and starts a new render after applying all camera modifications.
+ */
 static void ClearAndRender()
 {
     renderer.CancelRender();
     renderer.WaitAndClearFilm(film);
+    // All changed made to the camera while a render task is running might cause som rendering inconsistencies between pixels. That's why the camera projection matrix's computation can be deferred to after rendering has ended.
     Camera& scene_main_camera = scene->GetCamera(scene->GetMainCameraIndex());
     if (scene_main_camera.IsDirty())
     {
@@ -260,17 +223,26 @@ static void ClearAndRender()
     renderer.RenderScene(scene.get(), scene_main_camera, film, useRegion ? std::optional<Bounds2<size_t>>{renderRegion} : std::nullopt, currentAOV);
 }
 
+/**
+ * \brief Called when the window is resized.
+ * \param width New window width.
+ * \param height New window height.
+ */
 void Resize(uint32_t width, uint32_t height)
 {
+    // Instead of re-rendering everything everytime the window is resized, the function first checks if the resolution has changed
     if (g_ClientWidth != width || g_ClientHeight != height)
     {
         // Don't allow 0 size swap chain back buffers.
         g_ClientWidth = std::max(1u, width);
         g_ClientHeight = std::max(1u, height);
 
+        // Stops all rendering tasks and clear film
         renderer.CancelRender();
         renderer.WaitAndClearFilm(film);
+        // Resize film, also correctly initializes all buffers
         film->Resize(g_ClientWidth, g_ClientHeight);
+        // Apply all camera modifications
         UpdateCamerasRatio();
     	hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, static_cast<void*>(film->GetBgrBuffer()));
         if (useRegion)
@@ -289,6 +261,8 @@ void Resize(uint32_t width, uint32_t height)
                 useRegion = false;
             }
         }
+
+        // Start the new render
     	ClearAndRender();
     }
 }
@@ -609,7 +583,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
     std::wstring output_file_name{ L"" };
     bool output_to_file{ false };
     bool output_to_window{ true };
-    size_t samples_per_pixel{ 32 };
+    size_t samples_per_pixel{ 2048 };
 
     int num_args{ 0 };
     LPWSTR *args{ 0 };
@@ -757,7 +731,9 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
     g_IsInitialized = true;
     ClearAndRender();
 
-    std::ofstream file_stream;
+    // Old tests to check that the results are correct using Python scripts
+
+    /*std::ofstream file_stream;
     file_stream.open("spectra.txt", std::ofstream::out);
     XYZ_X_MATCHING_FUNCTION.WriteToStream(file_stream);
     file_stream << "\n";
@@ -788,7 +764,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
         {
             file_stream << "\n";
         }
-    }
+    }*/
 
     // Spectrum<Real, NUM_SPECTRAL_SAMPLES> test_red{ Spectrum<Real, NUM_SPECTRAL_SAMPLES>::FromXYZ(LinearRGBToXYZ(Vector3<Real>{1, 0, 0}), SpectrumUsage::REFLECTANCE) };
     /*Spectrum<Real, NUM_SPECTRAL_SAMPLES> test_red{ Spectrum<Real, NUM_SPECTRAL_SAMPLES>::FromXYZ(Vector3<Real>{1.0f, 0.5f, 0}, SpectrumUsage::REFLECTANCE) };
@@ -801,7 +777,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
     Spectrum<Real, NUM_SPECTRAL_SAMPLES> test_red2{ std::array<Real, NUM_SPECTRAL_SAMPLES>{0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}, SpectrumUsage::ILLUMINANT };
     file_stream << "\n";
     test_red2.WriteToStream(file_stream);*/
-    file_stream.close();
+    /*file_stream.close();
 
     file_stream.open("spectra_materials.txt", std::ofstream::out);
 
@@ -816,7 +792,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
         }
     }
 
-    file_stream.close();
+    file_stream.close();*/
 
     /*Vector3<Real> xyz = test_red2.ToXYZ();
 	std::cout << "XYZ : " << xyz << "|" << xyz / (xyz.GetX() + xyz.GetY() + xyz.GetZ()) << std::endl;
@@ -825,6 +801,7 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
 
     if (output_to_file)
     {
+        // Wait for the full image to be rendererd
         renderer.Wait();
         film->Resolve();
         std::unique_ptr<ImageOutput> out = ImageOutput::create(output_file_name);

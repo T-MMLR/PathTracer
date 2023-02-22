@@ -36,11 +36,15 @@ namespace PT
 		explicit Material(const std::string& name, const Spectrum<Real, NUM_SPECTRAL_SAMPLES>& albedo);
 		explicit Material(const std::string& name, const Spectrum<Real, NUM_SPECTRAL_SAMPLES>& albedo, const Spectrum<Real, NUM_SPECTRAL_SAMPLES>& emissive);
 		explicit Material(const std::string& name, const Spectrum<Real, NUM_SPECTRAL_SAMPLES>& albedo, std::optional<Spectrum<Real, NUM_SPECTRAL_SAMPLES>> emissive);
+		explicit Material(const std::string& name, const Spectrum<Real, NUM_SPECTRAL_SAMPLES>& albedo, std::optional<Spectrum<Real, NUM_SPECTRAL_SAMPLES>> emissive, std::optional<Real> specular);
+
 
 		[[nodiscard]] const std::string& GetName() const;
 		[[nodiscard]] Spectrum<Real, NUM_SPECTRAL_SAMPLES> GetAlbedo() const;
 		bool HasEmissive() const;
-		Spectrum<Real, NUM_SPECTRAL_SAMPLES> GetEmissive() const;
+		[[nodiscard]] Spectrum<Real, NUM_SPECTRAL_SAMPLES> GetEmissive() const;
+		bool HasSpecular() const;
+		Real GetSpecular() const;
 
 		Vector3<Real> WorldToLocal(RayHit& hit, const Vector3<Real>& v) const {
 			/*
@@ -82,6 +86,7 @@ namespace PT
 		std::string name;
 		Spectrum<Real, NUM_SPECTRAL_SAMPLES> albedo;
 		std::optional<Spectrum<Real, NUM_SPECTRAL_SAMPLES>> emissive;
+		std::optional<Real> specular;
 	};
 } // namespace PT
 

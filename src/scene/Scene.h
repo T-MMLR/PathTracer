@@ -47,7 +47,7 @@ namespace PT
 		const SceneNode* GetLight(size_t index) const;
 		[[deprecated]]
 		void Render(size_t cameraIndex, Film* film, AOV aov = AOV::BEAUTY);
-		RayHit TraceScene(const Ray<Real>& ray) const;
+		[[nodiscard]] RayHit TraceScene(const Ray<Real>& ray) const;
 
 		static const std::string DEFAULT_SCENE_NAME;
 

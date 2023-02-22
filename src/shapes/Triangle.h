@@ -11,7 +11,6 @@
 
 namespace PT
 {
-	// TODO : move to TriangleMesh and use a SOA instead of AOS
 	class Triangle : public Shape
 	{
 	public:

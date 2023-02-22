@@ -4,7 +4,7 @@
 
 using namespace PT;
 
-Renderer::Renderer() : Renderer(std::thread::hardware_concurrency())
+Renderer::Renderer() : Renderer{ std::thread::hardware_concurrency() }
 {
 }
 
