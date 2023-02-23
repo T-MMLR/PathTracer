@@ -70,6 +70,30 @@ Real Material::GetSpecular() const
 	return specular.value();
 }
 
+Vector3<Real> Material::WorldToLocal(RayHit& hit, const Vector3<Real>& v) const
+{
+	Vector3<Real> tangent{ 0 };
+	Vector3<Real> bitangent{ 0 };
+	Vector3<Real>::CoordinateSystem(hit.HitNormal, &tangent, &bitangent);
+	return Vector3<Real>{v.Dot(tangent), v.Dot(bitangent), v.Dot(hit.HitNormal)};
+}
+
+Vector3<Real> Material::LocalToWorld(RayHit& hit, const Vector3<Real>& v) const
+{
+	Vector3<Real> tangent{ 0 };
+	Vector3<Real> bitangent{ 0 };
+	Vector3<Real>::CoordinateSystem(hit.HitNormal, &tangent, &bitangent);
+	return Vector3f(tangent.GetX() * v.GetX() + bitangent.GetX() * v.GetY() + hit.HitNormal.GetX() * v.GetZ(),
+	                tangent.GetY() * v.GetX() + bitangent.GetY() * v.GetY() + hit.HitNormal.GetY() * v.GetZ(),
+	                tangent.GetZ() * v.GetX() + bitangent.GetZ() * v.GetY() + hit.HitNormal.GetZ() * v.GetZ());
+}
+
+Real Material::AbsCosTheta(const Vector3<Real>& v) const
+{
+	// Because we are in local coordinates frame relative to the surface element, the normal is (0, 1, 0). The dot product can be simplified to 1 * v.GetY() == v.GetY().
+	return std::abs(v.GetY());
+}
+
 Spectrum<Real, NUM_SPECTRAL_SAMPLES> Material::f(RayHit& hit, const Vector3<Real>& outgoing,
                                                  const Vector3<Real>& incoming, MaterialFlags flags) const
 {
@@ -121,8 +145,11 @@ Vector2<Real> Material::ConcentricSampleDisk(const Vector2<Real>& u) const
 	// [0 ; 1]² to [-1 ; 1]²
 	Vector2<Real> uOffset = static_cast<Real>(2) * u - Vector2<Real>{1, 1};
 
-	// Handle degeneracy at the origin
-	if (Equals(uOffset.GetX(), static_cast<Real>(0)) && Equals(uOffset.GetY(), static_cast<Real>(0))) return Vector2<Real>{0, 0};
+	// If the point is at the origin, avoid mapping to disk (because a division by zero will occur).
+	if (Equals(uOffset.GetX(), static_cast<Real>(0)) && Equals(uOffset.GetY(), static_cast<Real>(0)))
+	{
+		return Vector2<Real>{0, 0};
+	}
 
 	// Apply concentric mapping to point
 	Real theta, r;
@@ -141,8 +168,10 @@ Vector3<Real> Material::CosineSampleHemisphere(const Vector2<Real>& u) const
 {
 	Vector2<Real> d = ConcentricSampleDisk(u);
 	// CHECK(d.SqrLength() <= 1, "A point sampled on a disk must be within a radius of 1.");
-	// height (y) = 1 - x² - z²
-	// Samples the hemisphere, with cosine importance sampling
+	/* height (y) = 1 - x² - z²
+	 * Samples the hemisphere, with cosine importance sampling (the points will be more distributed towards the top of the hemisphere).
+	 * This skew in the distribution is well-suited because samples will be weighted by the cosine of the angle.
+	 * This way, we sample more points towards the top of the hemisphere, where the contribution is at its maximum.*/
 	Real h = std::sqrt(std::max(static_cast<Real>(0), 1 - d.GetX() * d.GetX() - d.GetY() * d.GetY()));
 	return Vector3<Real>{d.GetX(), h, d.GetY()}.AsNormalized();
 }
@@ -161,6 +190,10 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> Material::Sample_f(RayHit& hit, const Vecto
 	Spectrum<Real, NUM_SPECTRAL_SAMPLES> reflectance{ static_cast<Real>(0), SpectrumUsage::REFLECTANCE };
 	
 	// BEGIN BRDF::Sample_f
+
+	// Inside this block, all computations are done within a local coordinate system relative to the surface element (for instance, the normal vector of the surface is (0, 1, 0)).
+
+	// Only sample specular
 	if (flags == MaterialFlags::SPECULAR_REFL)
 	{
 		CHECK(HasSpecular(), "No specular BRDF found.");
@@ -169,6 +202,7 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> Material::Sample_f(RayHit& hit, const Vecto
 		reflectance = albedo / AbsCosTheta(*outIncoming);
 		*outSampledSpecular = true;
 	}
+	// Only sample diffuse
 	else if (flags == MaterialFlags::DIFFUSE_REFL || !HasSpecular())
 	{
 		*outIncoming = CosineSampleHemisphere(samplePosition);
@@ -180,6 +214,7 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> Material::Sample_f(RayHit& hit, const Vecto
 		reflectance = f(hit, outgoing, *outIncoming, flags);
 		*outSampledSpecular = false;
 	}
+	// Sample both
 	else
 	{
 		// GetSpecular()% chances to sample specular, 100 - GetSpecular()% chanced to sample diffuse
@@ -197,8 +232,6 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> Material::Sample_f(RayHit& hit, const Vecto
 				*outIncoming = Vector3<Real>{ outIncoming->GetX(), -outIncoming->GetY(), outIncoming->GetZ() };
 			}
 		}
-
-		// TODO : maybe weigh using GetSpecular()
 
 		// Specular
 		// Can't call f(hit, outgoing, *outIncoming, MaterialFlags::SPECULAR_REFL) directly because the reflectance would be 0 
@@ -221,6 +254,8 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> Material::Sample_f(RayHit& hit, const Vecto
 		return Spectrum<Real, NUM_SPECTRAL_SAMPLES>{0, SpectrumUsage::REFLECTANCE};
 	}
 
+
+	// Finally, convert the sampled incoming vector from local space to world space
 	*outIncoming = LocalToWorld(hit, *outIncoming).AsNormalized();
 	return reflectance;
 }

@@ -12,17 +12,31 @@ PathTracing::PathTracing(size_t pathDepth, Real russianRouletteThreshold) : path
 	CHECK(russianRouletteThreshold >= 0 && russianRouletteThreshold <= 1, "The russian roulette threshold should be within [0 ; 1].");
 }
 
-/*
-static Real BalanceHeuristic(int nf, Real fPdf, int ng, Real gPdf) {
-	return (nf * fPdf) / (nf * fPdf + ng * gPdf);
-}*/
-
+/**
+ * \brief Multiple importance sampling power heuristic. See Veach 19997.
+ * \param nf Number of samples for function f.
+ * \param fPdf PDF of function f.
+ * \param ng Number of samples for function g.
+ * \param gPdf PDF for function g.
+ * \return A weight factor.
+ */
 static Real PowerHeuristic(size_t nf, Real fPdf, size_t ng, Real gPdf) {
 	Real f = nf * fPdf;
 	Real g = ng * gPdf;
 	return (f * f) / (f * f + g * g);
 }
 
+/**
+ * \brief Sample the light's surface, and return the emitted light at the sampled position.
+ * \param hit The surface element.
+ * \param scene The scene.
+ * \param light The light source. Must have a shape with an emissive material.
+ * \param sample A 2D [0 ; 1]² sample.
+ * \param outSampledPointPDF Returned value of the PDF of the sampled position on the surface.
+ * \param outSurfaceLightIncomingDirection Returned value of the normalized vector from surface element point to light source sampled position (omega_i)
+ * \param outSampledPositionOnLight Returned value of the sampled position on the light source.
+ * \return The emitted light at the sampled position on the light source.
+ */
 static Spectrum<Real, NUM_SPECTRAL_SAMPLES> SampleLi(RayHit& hit, Scene& scene, SceneNode *light, Vector2<Real> sample, _Out_ Real* outSampledPointPDF, _Out_ Vector3<Real>* outSurfaceLightIncomingDirection, _Out_ RayHit* outSampledPositionOnLight, std::mt19937_64&)
 {
 	//SampleLi does not take occlusion into account, this is handled outside of this function, which is why we need to return the sampled point on the surface of the light
@@ -40,6 +54,15 @@ static Spectrum<Real, NUM_SPECTRAL_SAMPLES> SampleLi(RayHit& hit, Scene& scene, 
 	return (two_sided || hit.HitNormal.Dot(-*outSurfaceLightIncomingDirection) > 0) ? scene.GetMaterial(light->GetShape()->GetMaterialIndex()).GetEmissive() : Spectrum<Real, NUM_SPECTRAL_SAMPLES>{0, SpectrumUsage::ILLUMINANT};
 }
 
+/**
+ * \brief Estimate direct lighting irradiance from a light source on a surface element.
+ * \param hit The surface element.
+ * \param rayDirection The direction of the outgoing ray that hit the surface element.
+ * \param scene The scene.
+ * \param light The light source. Must have a shape with an emissive material.
+ * \param rand A pseudo-random number generator engine.
+ * \return The irradiance.
+ */
 static Spectrum<Real, NUM_SPECTRAL_SAMPLES> EstimateDirectLight(RayHit& hit, const Vector3<Real>& rayDirection, Scene& scene, SceneNode *light, std::mt19937_64& rand)
 {
 	CHECK(light->HasShape(), "The randomly selected light doesn't have a Shape.");
@@ -139,6 +162,14 @@ static Spectrum<Real, NUM_SPECTRAL_SAMPLES> EstimateDirectLight(RayHit& hit, con
 	return direct;
 }
 
+/**
+ * \brief Samples the irradiance coming from one light source.
+ * \param hit The surface element.
+ * \param rayDirection The direction of the outgoing ray that hit the surface element.
+ * \param scene The scene.
+ * \param rand A pseudo-random number generator engine.
+ * \return The irradiance.
+ */
 static Spectrum<Real, NUM_SPECTRAL_SAMPLES> SampleOneLight(RayHit& hit, const Vector3<Real>& rayDirection, Scene& scene, std::mt19937_64& rand)
 {
 	if (scene.GetNumLights() == 0)
@@ -235,7 +266,8 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> PathTracing::Render(size_t pixelX, size_t p
 					// Sample the BRDF using this 2D sample position : we get a random incoming direction (wi), the reflectance of BRDF(wi, wo) and the associated PDF
 					Spectrum<Real, NUM_SPECTRAL_SAMPLES> surface_refl = scene->GetMaterial(hit.HitShape->GetMaterialIndex()).Sample_f(hit, wo, sample_position, &wi, &pdf, &sampled_specular, MaterialFlags::ALL);
 
-					if (/*Equals(pdf, static_cast<Real>(0))*/ pdf < 0.1 || surface_refl.IsZero())
+					// Empirically found threshold for PDF
+					if (pdf < static_cast<Real>(0.1) || surface_refl.IsZero())
 					{
 						break;
 					}
@@ -246,17 +278,21 @@ Spectrum<Real, NUM_SPECTRAL_SAMPLES> PathTracing::Render(size_t pixelX, size_t p
 					// New ray towards wi
 					ray = hit.RayTowards(wi); 
 
-					// Apply russian roulette
+					// Apply russian roulette for all paths longer than 4 vertices
 					if (throughput.MaxValue() < russianRouletteThreshold && path_vertex > 3)
 					{
+						// Compute termination probability
 						Real q = std::max(static_cast<Real>(0.05), 1 - throughput.MaxValue());
-						if (dis(rand) < q) break;
+						if (dis(rand) < q)
+						{
+							break;
+						}
+						// If the path is not terminated weigh it by 1 - termination probability
 						throughput /= 1 - q;
 					}
 				}
 				else
 				{
-					// https://github.com/mmp/pbrt-v3/blob/aaa552a4b9cbf9dccb71450f47b268e0ed6370e2/src/integrators/path.cpp
 					// Terminate path because no intersection was found
 					break;
 				}

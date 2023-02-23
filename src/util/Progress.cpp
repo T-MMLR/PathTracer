@@ -7,7 +7,7 @@ Progress::Progress(std::string taskTitle, size_t numSteps) : taskTitle{std::move
 {
 	CHECK(numSteps > 0, "The number of steps must be greater than zero.");
 	startedTime = std::chrono::system_clock::now();
-	displayThread = std::thread{ [=]()
+	displayThread = std::thread{ [=, this]()
 	{
 			while (!isFinished)
 			{

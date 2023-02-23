@@ -14,10 +14,12 @@
 #define QUOTE(v) #v
 #define STR(v) QUOTE(v)
 
-/** 
-Checks that the condition is true. If it isn't, prints the condition and the message to std::cerr and terminates the program with exit code EXIT_FAILURE.
-*/
 #ifdef _DEBUG
+/**
+ * \brief Debug macro that checks if a condition is true and prints the error message to stderr and debug output while pausing in the debugger if it is false.
+ * \param cond The boolean condition to check.
+ * \param msg The message to display if the condition is false.
+ */
 #define CHECK(cond, msg) \
 	do \
 	{ \
@@ -32,6 +34,11 @@ Checks that the condition is true. If it isn't, prints the condition and the mes
 		} \
 	} while (0)
 #else
+/**
+ * \brief Non-debug macro that checks if a condition is true and prints the error message to stderr and calling exit with an error code  if it is false.
+ * \param cond The boolean condition to check.
+ * \param msg The message to display if the condition is false.
+ */
 #define CHECK(cond, msg) \
 	do \
 	{ \

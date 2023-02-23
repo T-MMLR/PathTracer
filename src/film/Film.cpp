@@ -31,7 +31,6 @@ Film::~Film()
 {
 	if (OutputsTo(FilmOutput::WINDOW))
 	{
-		// TODO : check if still used for display
 		delete[] bgrBuffer;
 	}
 
