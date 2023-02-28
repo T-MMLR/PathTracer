@@ -134,7 +134,6 @@ void Scene::Render(size_t cameraIndex, Film* film, AOV aov)
 			// std::mt19937_64 mt;
 			const size_t tile_end_y = std::min((tile_y + 1) * Film::TILE_SIZE, film->GetHeight());
 
-			// TODO : https://github.com/TheCherno/RayTracing/issues/6
 				
 			for (size_t subframe_index = 0; subframe_index < film->GetSamplesPerPixel(); subframe_index++)
 			{

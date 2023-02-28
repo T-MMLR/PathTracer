@@ -128,6 +128,12 @@ namespace PT
 			return usage;
 		}
 
+		/**
+		 * \brief Samples the spectrum at the closest integer index, given a floating point index.
+		 * \tparam U Type of the wavelength.
+		 * \param index The index.
+		 * \return The intensity at the index, using nearest neighbour sampling.
+		 */
 		template<typename U, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
 		constexpr T SampleNearestNeighbour(U index) const
 		{
@@ -137,6 +143,12 @@ namespace PT
 			return (*this)[static_cast<size_t>(nearestNeighbourIndex)];
 		}
 
+		/**
+		 * \brief Samples the spectrum given a floating point index, by linearly interpolating between the closest integer indices.
+		 * \tparam U Type of the wavelength.
+		 * \param index The index.
+		 * \return The intensity at the index, using linear sampling.
+		 */
 		template<typename U, std::enable_if_t<std::is_floating_point_v<T>, bool> = true>
 		constexpr T SampleLinear(U index) const
 		{
@@ -160,6 +172,11 @@ namespace PT
 			return Lerp(val0, val1, t);
 		}
 
+		/**
+		 * \brief Samples the spectrum at a given wavelength, by linearly interpolating between the closest wavelengths.
+		 * \param wavelength The wavelength.
+		 * \return The intensity at the wavelength, using linear sampling.
+		 */
 		constexpr T SampleAtWavelength(T wavelength) const
 		{
 			CHECK(wavelength >= VISIBLE_WAVELENGTH_START, "The wavelength is below the visible spectrum range.");
@@ -601,9 +618,6 @@ namespace PT
 			}
 			return *this;
 		}
-
-
-		// TODO : add operator *, and make new usage = R*I = I, R*R = R, I*I = I
 
 		template <typename U, size_t numVals, std::enable_if_t<std::is_arithmetic_v<U>, bool>>
 		friend std::ostream& operator<<(std::ostream& os, const Spectrum<U, numVals>& s);

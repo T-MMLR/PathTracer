@@ -118,7 +118,6 @@ static Spectrum<Real, NUM_SPECTRAL_SAMPLES> EstimateDirectLight(RayHit& hit, con
 	Vector3<Real> brdf_sampled_wi{ 0 };
 	bool sampled_specular{ false };
 	sample = Vector2<Real>{ dis(rand), dis(rand) };
-	// TODO : check if abs is needed
 	Spectrum<Real, NUM_SPECTRAL_SAMPLES> refl = surface_material.Sample_f(hit, wo, sample, &brdf_sampled_wi, &brdf_pdf, &sampled_specular, MaterialFlags::DIFFUSE_REFL)/* * std::abs(brdf_sampled_wi.Dot(wo))*/;
 	refl *= std::max(static_cast<Real>(0), brdf_sampled_wi.Dot(hit.HitNormal));
 	

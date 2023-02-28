@@ -49,8 +49,7 @@ namespace PT
 			normal2 = normal0;
 		}
 
-		[[nodiscard]] RayHit Intersects(const Ray<Real>& ray);
-		// TODO : replace by stream-out operator
+		[[nodiscard]] RayHit Intersects(const Ray<Real>& ray) override;
 		std::ostream& Print(std::ostream& os) const override;
 		Vector3<Real> GetVertex0() const;
 		Vector3<Real> GetVertex1() const;

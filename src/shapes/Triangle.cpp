@@ -151,6 +151,7 @@ Vector3<Real> Triangle::GetNormal2() const
 
 Vector3<Real> Triangle::InterpolateNormal(Real u, Real v) const
 {
+	// Barycentric interpolation
 	Real w = 1 - u - v;
 	CHECK(Equals(u + v + w, static_cast<Real>(1)), "u + v + w should be equal to 1.");
 	return normal0 * w + u * normal2 + v * normal1;
@@ -176,7 +177,7 @@ Vector3<Real> Triangle::InterpolatePosition(const Vector2<Real>& uv) const
 Vector2<Real> Triangle::UniformSampleToBarycentricCoordinates(const Vector2<Real>& uv) const
 {
 	Real s_x = std::sqrt(uv.GetX());
-	return Vector2<Real>{1 - s_x, uv.GetY()* s_x};
+	return Vector2<Real>{1 - s_x, uv.GetY() * s_x};
 }
 
 RayHit Triangle::Sample(const Vector2<Real>& sample, Real *outSampledPointPDF)

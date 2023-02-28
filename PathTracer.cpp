@@ -563,7 +563,6 @@ void BindStdHandlesToConsole()
 
     CHECK(success, "SetStdHandle failed on STD_INPUT_HANDLE.");
 
-    //Clear the error state for each of the C++ standard stream objects. 
     std::wclog.clear();
     std::clog.clear();
     std::wcout.clear();
@@ -710,8 +709,10 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
     // Initialize the global window rect variable.
     ::GetWindowRect(g_hWnd, &g_WindowRect);
 
+    // Loading the source file : by default TestLights.gltf
+
     SceneLoader loader{conversion_method};
-    scene = loader.LoadScene(R"(C:\Users\timgo\Desktop\Cours Master\S2\Memoire\PathTracer\data\TestLights.gltf)");
+    scene = loader.LoadScene(R"(..\..\..\data\TestLights.gltf)");
     OutputDebugString("Loaded scene.\n");
     if (scene == nullptr)
     {
@@ -724,6 +725,8 @@ int WINAPI wWinMain(_In_ HINSTANCE hInstance, _In_opt_ HINSTANCE hPrevInstance, 
         strstream << *scene;
         OutputDebugString(strstream.str().c_str());
     }
+
+    // Create the film for rendering
 
     film = new Film{ g_ClientWidth , g_ClientHeight, currentAOV, samples_per_pixel, output_to_file ? FilmOutput::BOTH : FilmOutput::WINDOW };
     hBitmap = CreateBitmap(g_ClientWidth, g_ClientHeight, 1, 32, static_cast<void*>(film->GetBgrBuffer()));
