@@ -1,3 +1,7 @@
+Spectral PBR path tracer with CPU multithreaded computation.
+
+Scenes are exported from Blender.
+
 # Installation
 
 Please install `vcpkg` first in the directory of your choice : [https://github.com/Microsoft/vcpkg](https://github.com/Microsoft/vcpkg).
